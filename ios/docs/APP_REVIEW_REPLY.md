@@ -12,6 +12,7 @@ Thank you for the additional review. Here is the information you asked for, in t
 A screen recording captured on a physical iPhone is attached. It begins with launching the app and shows the typical flow: the start screen, choosing a starting date, the quote card, placing a market order and a limit order, the Position & orders screen, sleeping and skipping a day, a news headline, the Settings screen (including the optional notification switches), cashing out, and the results and leaderboard screen.
 Recording guide (minutes:seconds):
 0:00 to 0:16  The app launches and the player chooses which period of Bitcoin history to play in: a famous moment (the Mt. Gox era, the 2017 peak, the COVID crash, the FTX collapse and others) or a custom date. They start with $100,000 in play money.
+About 0:25 to 0:50  After a short quote card, the market opens on a price chart. The player can choose the chart style (candles, hollow candles, bars, a line or an area chart) and the speed. The default speed, Normal, is 240x, meaning prices move 240 times faster than they originally did in history. The player then taps BUY or SELL and chooses how much to trade: the quick buttons for 25%, 50%, 75% or 100% of their play money, the slider, or an exact amount typed with the keyboard (in dollars or in BTC).
 
 The app has no account registration, login or account deletion, because there are no accounts. It has no paid content, no in-app purchases and no subscriptions. The only user-generated content is optional leaderboard initials (see item 2 below).
 
@@ -56,7 +57,7 @@ PURPOSE: A Bitcoin trading simulator and game from the world of the novel The Or
 
 NO ACCOUNT NEEDED: No login, demo account, sample files, in-app purchases, subscriptions or paid content. No account creation or deletion exists.
 
-RECORDING: 0:00-0:16 the app launches and the player picks a period of history to play (Mt. Gox era, 2017 peak, COVID crash, FTX collapse, or a custom date), starting with $100,000 of play money.
+RECORDING: 0:00-0:16 the app launches and the player picks a period of history to play (Mt. Gox era, 2017 peak, COVID crash, FTX collapse, or a custom date), starting with $100,000 of play money. About 0:25-0:50 the chart opens; the player picks a chart style and speed (default Normal, 240x, meaning prices move 240 times faster than they did in history), then taps BUY or SELL and chooses an amount with the 25/50/75/100% buttons, the slider, or by typing an exact amount.
 
 HOW TO USE: Tap START TRADING > choose RANDOM DAY (or a famous moment) > tap the quote card. Tap BUY or SELL, choose Market/Limit/Stop/Trailing and an amount, then confirm. Also: timeframe buttons, speed menu, Sleep 8h, +24h, Position & orders, News, Cash Out. Gear icon = Settings.
 
