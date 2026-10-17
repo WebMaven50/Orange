@@ -10,10 +10,13 @@ Thank you for the additional review. Here is the information you asked for, in t
 
 1. SCREEN RECORDING
 A screen recording captured on a physical iPhone is attached. It begins with launching the app and shows the typical flow: the start screen, choosing a starting date, the quote card, placing a market order and a limit order, the Position & orders screen, sleeping and skipping a day, a news headline, the Settings screen (including the optional notification switches), cashing out, and the results and leaderboard screen.
+Recording guide (minutes:seconds):
+0:00 to 0:16  The app launches and the player chooses which period of Bitcoin history to play in: a famous moment (the Mt. Gox era, the 2017 peak, the COVID crash, the FTX collapse and others) or a custom date. They start with $100,000 in play money.
+
 The app has no account registration, login or account deletion, because there are no accounts. It has no paid content, no in-app purchases and no subscriptions. The only user-generated content is optional leaderboard initials (see item 2 below).
 
 2. PURPOSE AND TARGET AUDIENCE
-Orange Robot Trader is a Bitcoin trading simulator and game from the world of the novel The Orange Robot by V.J. Alden. Players start with $100,000 of play money and trade through real, historical Bitcoin prices (2010 to the present), using the same order types as a real exchange (market, limit, stop and trailing stop), trying to reach $1,000,000 before the market takes it away.
+Orange Robot Trader is a trading simulation game for Bitcoin, from the world of the novel The Orange Robot by V.J. Alden. It uses actual historical Bitcoin price data, so a player can simulate trading Bitcoin in the past and see how they would have done. The player first chooses the time period to play in, for example the Mt. Gox era, the 2017 peak, the COVID crash or the FTX collapse, or any custom date. They start with $100,000 of play money and trade using the same order types as a real exchange (market, limit, stop and trailing stop). The goal is to turn it into $1,000,000 before going bankrupt.
 The problem it solves: it gives people a risk-free way to learn how markets move, and how timing and emotion affect trading decisions, without using real money. It is also a way for readers of the novel to engage with the book's themes.
 Target audience: adults and teenagers who are curious about Bitcoin and trading, and readers of the novel. The app is not directed at children. It has no mature content, which is why it is rated 4+.
 Leaderboard: after a finished run, a player may optionally post a score using 1 to 3 letters or digits as initials. There are no names, messages, comments, profiles or free text, and no way for players to contact each other. Initials are limited to those characters on our server, and we can remove any entry on request.
@@ -52,6 +55,8 @@ ORANGE ROBOT TRADER - REVIEW NOTES
 PURPOSE: A Bitcoin trading simulator and game from the world of the novel The Orange Robot (V.J. Alden). Players start with $100,000 of PLAY MONEY and trade through real historical Bitcoin prices (2010 to present) using market, limit, stop and trailing-stop orders, aiming for $1,000,000. It lets people learn how markets move without risking real money. Audience: adults and teens curious about Bitcoin/trading and readers of the novel. Not directed at children. Rated 4+.
 
 NO ACCOUNT NEEDED: No login, demo account, sample files, in-app purchases, subscriptions or paid content. No account creation or deletion exists.
+
+RECORDING: 0:00-0:16 the app launches and the player picks a period of history to play (Mt. Gox era, 2017 peak, COVID crash, FTX collapse, or a custom date), starting with $100,000 of play money.
 
 HOW TO USE: Tap START TRADING > choose RANDOM DAY (or a famous moment) > tap the quote card. Tap BUY or SELL, choose Market/Limit/Stop/Trailing and an amount, then confirm. Also: timeframe buttons, speed menu, Sleep 8h, +24h, Position & orders, News, Cash Out. Gear icon = Settings.
 
