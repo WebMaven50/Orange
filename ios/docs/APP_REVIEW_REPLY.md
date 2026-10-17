@@ -38,6 +38,8 @@ The app functions the same in every region where it is available. It is in Engli
 The app is a game and an educational simulation. It does not hold, buy, sell or transfer real Bitcoin or money, has no wallet, is not a brokerage and gives no financial advice, so it does not provide a regulated financial service. All money and "virtual sats" are play points with no cash value and cannot be redeemed.
 Protected material: the novel, its cover art, the prologue audio and the in-app text and headlines are our own original work. Price figures are public market data. Bitcoin is referred to descriptively.
 
+Links to the author's website: a "Get The Orange Robot" button on the results screen, and a footer link on the start screen, open the author's own website (theorangerobot.com) in Safari, outside the app. The app itself sells nothing and unlocks nothing, and nothing bought on the website has any effect on the game. The website sells the author's physical book and also offers digital editions. The free prologue audio inside the app is an excerpt of the author's own work.
+
 Please let us know if you need anything else.
 Thank you,
 Victor Gelfo
@@ -62,5 +64,7 @@ EXTERNAL SERVICES: Historical prices are bundled in the app (public market data,
 REGIONS: Same functionality everywhere it is available. English only. Not distributed in the EU or Vietnam.
 
 REGULATION / MATERIAL: Game and education only. No real Bitcoin or money is held, bought, sold or transferred; no wallet; no brokerage; no financial advice. Virtual sats are play points with no cash value. Book, cover art, audio and in-app text are our own work. Prices are public market data.
+
+LINKS: A "Get The Orange Robot" button (results screen) and a footer link (start screen) open the author's own website in Safari, outside the app. The app sells nothing and unlocks nothing; nothing bought on the website affects the game. The website sells the author's physical book and also offers digital editions. The in-app prologue audio is a free excerpt of the author's own work.
 
 REAL-TIME MODE: If a game reaches the newest data, play continues with live prices. To see it, start near the latest date and tap +24h repeatedly.
