@@ -19,6 +19,7 @@ About 1:30  Skipping ahead one day. The +24h button moves the game forward 24 ho
 About 1:45  A second simulated buy, this time using 50% of the player's remaining play money with the 50% quick button.
 1:58 to 2:10  Chart styles. The player switches the chart from candles to hollow candles, to a line chart and to an area chart. (OHLC bars are also available.)
 2:10 to 2:17  Indicators. The player can switch on moving averages, Bollinger Bands, RSI and MACD. Moving averages and Bollinger Bands are drawn over the price chart, and RSI and MACD appear in panels along the bottom of the chart.
+About 2:30  A simulated sell at the market price. A market order fills instantly at the current price, with a small simulated trading fee of 0.26%, as on a real exchange.
 
 The app has no account registration, login or account deletion, because there are no accounts. It has no paid content, no in-app purchases and no subscriptions. The only user-generated content is optional leaderboard initials (see item 2 below).
 
@@ -63,7 +64,7 @@ PURPOSE: A Bitcoin trading simulator and game from the world of the novel The Or
 
 NO ACCOUNT NEEDED: No login, demo account, sample files, in-app purchases, subscriptions or paid content. No account creation or deletion exists.
 
-RECORDING TIMELINE: 0:00 launch and pick a period of history (Mt. Gox era, 2017 peak, COVID crash, FTX collapse, or a custom date; $100,000 play money). 0:25 chart opens: choose chart style and speed (default Normal, 240x) and make a first buy or sell with the 25/50/75/100% buttons, the slider, or a typed amount. 1:00 Settings (haptics, sound, optional notifications, all off by default). 1:15 historical news banners (never news from after the current game date). 1:30 the +24h button skips a day at a time (resting orders still fill); Sleep 8h passes eight hours. 1:45 a second buy using 50% of the play money. 1:58-2:10 the player switches the chart between candles, hollow candles, line and area. 2:10-2:17 the player switches on indicators (moving averages, Bollinger Bands, RSI, MACD). Full details are in our reply in the Resolution Center.
+RECORDING TIMELINE: 0:00 launch and pick a period of history (Mt. Gox era, 2017 peak, COVID crash, FTX collapse, or a custom date; $100,000 play money). 0:25 chart opens: choose chart style and speed (default Normal, 240x) and make a first buy or sell with the 25/50/75/100% buttons, the slider, or a typed amount. 1:00 Settings (haptics, sound, optional notifications, all off by default). 1:15 historical news banners (never news from after the current game date). 1:30 the +24h button skips a day at a time (resting orders still fill); Sleep 8h passes eight hours. 1:45 a second buy using 50% of the play money. 1:58-2:10 the player switches the chart between candles, hollow candles, line and area. 2:10-2:17 the player switches on indicators (moving averages, Bollinger Bands, RSI, MACD). 2:30 a simulated sell at the market price. Full details are in our reply in the Resolution Center.
 
 HOW TO USE: Tap START TRADING > choose RANDOM DAY (or a famous moment) > tap the quote card. Tap BUY or SELL, choose Market/Limit/Stop/Trailing and an amount, then confirm. Also: timeframe buttons, speed menu, Sleep 8h, +24h, Position & orders, News, Cash Out. Gear icon = Settings.
 
