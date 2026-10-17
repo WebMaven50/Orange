@@ -1,0 +1,66 @@
+# Reply to App Review (Guideline 2.1, information needed)
+
+Submission 668c3224-89b4-4e8a-a9f3-04d99efd49f7
+
+## Reply
+
+Hello App Review team,
+
+Thank you for the additional review. Here is the information you asked for, in the same order as your message.
+
+1. SCREEN RECORDING
+A screen recording captured on a physical iPhone is attached. It begins with launching the app and shows the typical flow: the start screen, choosing a starting date, the quote card, placing a market order and a limit order, the Position & orders screen, sleeping and skipping a day, a news headline, the Settings screen (including the optional notification switches), cashing out, and the results and leaderboard screen.
+The app has no account registration, login or account deletion, because there are no accounts. It has no paid content, no in-app purchases and no subscriptions. The only user-generated content is optional leaderboard initials (see item 2 below).
+
+2. PURPOSE AND TARGET AUDIENCE
+Orange Robot Trader is a Bitcoin trading simulator and game from the world of the novel The Orange Robot by V.J. Alden. Players start with $100,000 of play money and trade through real, historical Bitcoin prices (2010 to the present), using the same order types as a real exchange (market, limit, stop and trailing stop), trying to reach $1,000,000 before the market takes it away.
+The problem it solves: it gives people a risk-free way to learn how markets move, and how timing and emotion affect trading decisions, without using real money. It is also a way for readers of the novel to engage with the book's themes.
+Target audience: adults and teenagers who are curious about Bitcoin and trading, and readers of the novel. The app is not directed at children. It has no mature content, which is why it is rated 4+.
+Leaderboard: after a finished run, a player may optionally post a score using 1 to 3 letters or digits as initials. There are no names, messages, comments, profiles or free text, and no way for players to contact each other. Initials are limited to those characters on our server, and we can remove any entry on request.
+
+3. SETUP AND ACCESS
+No login, password, demo account or sample file is needed. Open the app and tap START TRADING. Choose RANDOM DAY (or a famous moment such as "2017 peak"), then tap the quote card to begin. To trade: tap BUY or SELL, choose Market, Limit, Stop or Trailing, choose the amount in USD or BTC, and tap the confirm button. Other features: timeframe buttons (3m to 1W), the speed menu, Sleep 8h and +24h, Position & orders, News, and Cash Out. The gear icon opens Settings.
+Notifications are optional and off by default. After the first finished game the app asks once whether the player wants occasional messages and price alerts, and the player can choose "Robot alerts off". The app is fully functional without them.
+Real-time mode: if a game reaches the newest available historical data, the game continues in real time using live prices. A reviewer is not expected to reach this, but it can be seen by starting near the latest available date and tapping +24h repeatedly.
+
+4. EXTERNAL SERVICES
+- Historical Bitcoin prices are bundled inside the app, compiled from public market data, and extended using Coinbase's public daily candle data. Normal play needs no network connection.
+- Kraken and Coinbase public price APIs: used only in real-time mode to read the current BTC/USD price. No user data is sent.
+- Apple Push Notification service: used only if the player opts in to notifications.
+- Our own small servers, hosted on Cloudflare: (a) the leaderboard (stores initials, score and virtual sats if the player posts), (b) anonymous usage counters (counts only, no identifiers; the player can switch this off in Settings), and (c) the notification service (stores a random push token and two on/off preferences, only if the player opts in; turning notifications off deletes the token).
+- Our website, theorangerobot.com, which links open in Safari.
+The app uses no payment processor, no authentication service, no advertising, and no third-party SDKs or analytics.
+
+5. REGIONAL DIFFERENCES
+The app functions the same in every region where it is available. It is in English only. We chose not to distribute it in the European Union or Vietnam, and Apple's local-law restrictions also exclude a small number of other countries.
+
+6. REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
+The app is a game and an educational simulation. It does not hold, buy, sell or transfer real Bitcoin or money, has no wallet, is not a brokerage and gives no financial advice, so it does not provide a regulated financial service. All money and "virtual sats" are play points with no cash value and cannot be redeemed.
+Protected material: the novel, its cover art, the prologue audio and the in-app text and headlines are our own original work. Price figures are public market data. Bitcoin is referred to descriptively.
+
+Please let us know if you need anything else.
+Thank you,
+Victor Gelfo
+
+
+## Notes field
+
+ORANGE ROBOT TRADER - REVIEW NOTES
+
+PURPOSE: A Bitcoin trading simulator and game from the world of the novel The Orange Robot (V.J. Alden). Players start with $100,000 of PLAY MONEY and trade through real historical Bitcoin prices (2010 to present) using market, limit, stop and trailing-stop orders, aiming for $1,000,000. It lets people learn how markets move without risking real money. Audience: adults and teens curious about Bitcoin/trading and readers of the novel. Not directed at children. Rated 4+.
+
+NO ACCOUNT NEEDED: No login, demo account, sample files, in-app purchases, subscriptions or paid content. No account creation or deletion exists.
+
+HOW TO USE: Tap START TRADING > choose RANDOM DAY (or a famous moment) > tap the quote card. Tap BUY or SELL, choose Market/Limit/Stop/Trailing and an amount, then confirm. Also: timeframe buttons, speed menu, Sleep 8h, +24h, Position & orders, News, Cash Out. Gear icon = Settings.
+
+NOTIFICATIONS: Optional, off by default. Asked once after the first finished game; the player can choose "Robot alerts off". The app is fully functional without them.
+
+USER CONTENT: Only optional leaderboard initials, 1-3 letters/digits, posted after a finished run. No names, messages, comments or profiles, and no player-to-player contact. Entries can be removed on request.
+
+EXTERNAL SERVICES: Historical prices are bundled in the app (public market data, extended with Coinbase public daily candles); normal play works offline. Kraken and Coinbase public price APIs are used only in real-time mode (no user data sent). Apple Push Notification service for opted-in notifications. Our own small Cloudflare-hosted servers for the leaderboard, anonymous usage counters (switchable off in Settings) and notifications (a random push token and two preferences, deleted when notifications are turned off). Our website theorangerobot.com opens in Safari. No payment processor, authentication service, ads or third-party SDKs.
+
+REGIONS: Same functionality everywhere it is available. English only. Not distributed in the EU or Vietnam.
+
+REGULATION / MATERIAL: Game and education only. No real Bitcoin or money is held, bought, sold or transferred; no wallet; no brokerage; no financial advice. Virtual sats are play points with no cash value. Book, cover art, audio and in-app text are our own work. Prices are public market data.
+
+REAL-TIME MODE: If a game reaches the newest data, play continues with live prices. To see it, start near the latest date and tap +24h repeatedly.
