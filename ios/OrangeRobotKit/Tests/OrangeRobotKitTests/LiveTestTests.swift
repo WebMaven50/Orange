@@ -17,6 +17,7 @@ final class LiveTestTests: XCTestCase {
         XCTAssertEqual(c[0].high, 63000.5)
         XCTAssertEqual(c[0].low, 61500.1)
         XCTAssertEqual(c[0].close, 62800.9)
+        XCTAssertEqual(c[0].volume, 100.5)                 // 7th column is volume
         XCTAssertEqual(c[1].day, c[0].day + 1)
         XCTAssertEqual(c[0].day, 1728000000 / 86_400)
     }
@@ -28,6 +29,7 @@ final class LiveTestTests: XCTestCase {
         XCTAssertEqual(c.map(\.day), [1728000000 / 86_400, 1728086400 / 86_400])
         XCTAssertEqual(c[0].open, 62000)   // 4th column is open
         XCTAssertEqual(c[0].low, 61500)    // 2nd column is low
+        XCTAssertEqual(c[0].volume, 12)    // 6th column is volume
         XCTAssertEqual(c[0].high, 63000)
         XCTAssertEqual(c[0].close, 62800)
     }

@@ -5,6 +5,7 @@ enum ConditionKind: String, CaseIterable, Identifiable {
     case rsiBelow, rsiAbove, priceAboveMA, priceBelowMA, maAbove, maBelow
     case dropFromHigh, breakout, belowLowerBand, aboveUpperBand, macdAbove, macdBelow
     case priceAbove, priceBelow, upPercent, downPercent, percentAboveMA, percentBelowMA, riseFromLow
+    case volumeAbove, volumeBelow, obvAbove, obvBelow
     var id: String { rawValue }
 
     var title: String {
@@ -28,6 +29,10 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .percentAboveMA: return "Price is a percentage above its average"
         case .percentBelowMA: return "Price is a percentage below its average"
         case .riseFromLow: return "Price is a percentage above a recent low"
+        case .volumeAbove: return "Volume is heavier than usual"
+        case .volumeBelow: return "Volume is lighter than usual"
+        case .obvAbove: return "On-balance volume is rising (buyers)"
+        case .obvBelow: return "On-balance volume is falling (sellers)"
         }
     }
 
@@ -45,6 +50,9 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .upPercent, .downPercent: return [("Over how many days", 1...90, 1), ("Move (%)", 1...200, 1)]
         case .percentAboveMA, .percentBelowMA: return [("Average days", 2...300, 1), ("Distance (%)", 1...100, 1)]
         case .riseFromLow: return [("Look back (days)", 3...200, 1), ("Rise (%)", 1...300, 1)]
+        case .volumeAbove: return [("Average days", 5...100, 1), ("Times average (×)", 1.1...10, 0.1)]
+        case .volumeBelow: return [("Average days", 5...100, 1), ("Times average (×)", 0.1...1, 0.05)]
+        case .obvAbove, .obvBelow: return [("Average days", 5...200, 1)]
         }
     }
 
@@ -65,6 +73,9 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .percentAboveMA: return [50, 10]
         case .percentBelowMA: return [50, 10]
         case .riseFromLow: return [30, 20]
+        case .volumeAbove: return [20, 2]
+        case .volumeBelow: return [20, 0.7]
+        case .obvAbove, .obvBelow: return [20]
         }
     }
 
@@ -90,6 +101,10 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .percentAboveMA: return .percentAboveMA(period: a, percent: b)
         case .percentBelowMA: return .percentBelowMA(period: a, percent: b)
         case .riseFromLow: return .riseFromLow(days: a, percent: b)
+        case .volumeAbove: return .volumeAboveAverage(period: a, multiple: (b * 100).rounded() / 100)
+        case .volumeBelow: return .volumeBelowAverage(period: a, multiple: (b * 100).rounded() / 100)
+        case .obvAbove: return .obvAboveAverage(period: a)
+        case .obvBelow: return .obvBelowAverage(period: a)
         }
     }
 
@@ -114,6 +129,10 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case let .percentAboveMA(n, p): return (.percentAboveMA, [Double(n), p])
         case let .percentBelowMA(n, p): return (.percentBelowMA, [Double(n), p])
         case let .riseFromLow(d, p): return (.riseFromLow, [Double(d), p])
+        case let .volumeAboveAverage(n, m): return (.volumeAbove, [Double(n), m])
+        case let .volumeBelowAverage(n, m): return (.volumeBelow, [Double(n), m])
+        case let .obvAboveAverage(n): return (.obvAbove, [Double(n)])
+        case let .obvBelowAverage(n): return (.obvBelow, [Double(n)])
         }
     }
 }
@@ -152,7 +171,7 @@ struct ConditionEditor: View {
                             HStack {
                                 Text(p.0).foregroundStyle(Theme.text)
                                 Spacer()
-                                Text(String(format: "%g", values[i]))
+                                Text(String(format: "%g", (values[i] * 100).rounded() / 100))
                                     .font(.system(size: 16, weight: .bold, design: .monospaced))
                                     .foregroundStyle(Theme.orange)
                                 Stepper("", value: Binding(get: { values[i] }, set: { values[i] = $0 }),
@@ -165,6 +184,12 @@ struct ConditionEditor: View {
                             SectionLabel("The robot checks")
                             Text(kind.make(values).summary).font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(Theme.text)
+                            if kind.make(values).usesVolume {
+                                Text("Volume is Bitcoin traded per day. Data starts in August 2011, so this condition is never true before then.")
+                                    .font(.system(size: 12)).foregroundStyle(Theme.dim)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.top, 4)
+                            }
                         }
                     }
                 }

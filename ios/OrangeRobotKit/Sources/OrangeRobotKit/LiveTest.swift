@@ -9,9 +9,11 @@ public struct DailyCandle: Codable, Equatable, Sendable {
     public let high: Double
     public let low: Double
     public let close: Double
+    /// BTC traded that day on the feed's exchange (nil in candles saved before volume was kept).
+    public var volume: Double? = nil
 
-    public init(day: Int, open: Double, high: Double, low: Double, close: Double) {
-        self.day = day; self.open = open; self.high = high; self.low = low; self.close = close
+    public init(day: Int, open: Double, high: Double, low: Double, close: Double, volume: Double? = nil) {
+        self.day = day; self.open = open; self.high = high; self.low = low; self.close = close; self.volume = volume
     }
 }
 
@@ -38,7 +40,8 @@ public enum LiveFeed {
             guard let t = (r[0] as? Double) ?? (r[0] as? Int).map(Double.init),
                   let o = Self.number(r[1]), let h = Self.number(r[2]),
                   let l = Self.number(r[3]), let c = Self.number(r[4]) else { continue }
-            out.append(DailyCandle(day: dayNumber(t), open: o, high: h, low: l, close: c))
+            let v = r.count > 6 ? Self.number(r[6]) : nil
+            out.append(DailyCandle(day: dayNumber(t), open: o, high: h, low: l, close: c, volume: v))
         }
         guard !out.isEmpty else { throw LiveFeedError.noData }
         return out.sorted { $0.day < $1.day }
@@ -52,7 +55,8 @@ public enum LiveFeed {
         for r in rows where r.count >= 5 {
             guard let t = Self.number(r[0]), let l = Self.number(r[1]), let h = Self.number(r[2]),
                   let o = Self.number(r[3]), let c = Self.number(r[4]) else { continue }
-            out.append(DailyCandle(day: dayNumber(t), open: o, high: h, low: l, close: c))
+            let v = r.count > 5 ? Self.number(r[5]) : nil
+            out.append(DailyCandle(day: dayNumber(t), open: o, high: h, low: l, close: c, volume: v))
         }
         guard !out.isEmpty else { throw LiveFeedError.noData }
         return out.sorted { $0.day < $1.day }
@@ -77,7 +81,7 @@ public enum LiveFeed {
         }
         let start = Date(timeIntervalSince1970: Double(run[0].day) * 86_400)
         return PriceHistory(startDate: start, bars: run.map {
-            DayBar(open: $0.open, high: $0.high, low: $0.low, close: $0.close)
+            DayBar(open: $0.open, high: $0.high, low: $0.low, close: $0.close, volume: $0.volume)
         })
     }
 }

@@ -86,10 +86,15 @@ public final class Backtester {
     private var highCache: [Int: [Double]] = [:]        // highest close of last N days, including today
     private var prevHighCache: [Int: [Double]] = [:]    // highest close of the N days before today
     private lazy var macdLine: Indicators.MACD = Indicators.macd(closes)
+    private let volumes: [Double?]
+    private var volumeAvgCache: [Int: [Double?]] = [:]
+    private lazy var obvLine: [Double?] = Indicators.obv(closes: closes, volumes: volumes)
+    private var obvAvgCache: [Int: [Double?]] = [:]
 
     public init(history: PriceHistory = .current) {
         self.history = history
         self.closes = history.bars.map(\.close)
+        self.volumes = history.bars.map(\.volume)
     }
 
     public var dayCount: Int { history.count }
@@ -132,6 +137,15 @@ public final class Backtester {
         prevHighCache[n] = out; return out
     }
 
+    private func volumeAverage(_ p: Int) -> [Double?] {
+        if let c = volumeAvgCache[p] { return c }
+        let v = Indicators.priorAverage(volumes, period: p); volumeAvgCache[p] = v; return v
+    }
+    private func obvAverage(_ p: Int) -> [Double?] {
+        if let c = obvAvgCache[p] { return c }
+        let v = Indicators.smaOptional(obvLine, period: p); obvAvgCache[p] = v; return v
+    }
+
     func isTrue(_ c: Condition, at i: Int) -> Bool {
         guard i >= 0, i < closes.count else { return false }
         let close = closes[i]
@@ -168,6 +182,18 @@ public final class Backtester {
             guard i >= d - 1 else { return false }
             let low = closes[max(0, i - d + 1)...i].min()!
             return close >= low * (1 + p / 100)
+        case let .volumeAboveAverage(n, m):
+            guard let v = volumes[i], let a = volumeAverage(n)[i], a > 0 else { return false }
+            return v >= a * m
+        case let .volumeBelowAverage(n, m):
+            guard let v = volumes[i], let a = volumeAverage(n)[i], a > 0 else { return false }
+            return v <= a * m
+        case let .obvAboveAverage(n):
+            guard let o = obvLine[i], let a = obvAverage(n)[i] else { return false }
+            return o > a
+        case let .obvBelowAverage(n):
+            guard let o = obvLine[i], let a = obvAverage(n)[i] else { return false }
+            return o < a
         }
     }
 

@@ -74,7 +74,7 @@ final class HistorySyncTests: XCTestCase {
         let out = try HistorySync.parseCoinbaseCandles(Data(json.utf8))
         XCTAssertEqual(out.count, 2)
         let d = cal.startOfDay(for: Date(timeIntervalSince1970: 1_893_542_400))
-        XCTAssertEqual(out[d], DayBar(open: 100, high: 110.25, low: 90.5, close: 105.5))
+        XCTAssertEqual(out[d], DayBar(open: 100, high: 110.25, low: 90.5, close: 105.5, volume: 12.3))
     }
 
     func testCacheSurvivesAnAppUpdateThatBundlesSomeOfTheSameDays() throws {

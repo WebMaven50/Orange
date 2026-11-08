@@ -70,7 +70,7 @@ public enum HistorySync {
             let n = r.compactMap { ($0 as? NSNumber)?.doubleValue }
             guard n.count >= 5 else { continue }
             let day = PriceHistory.utc.startOfDay(for: Date(timeIntervalSince1970: n[0]))
-            out[day] = DayBar(open: n[3], high: n[2], low: n[1], close: n[4])
+            out[day] = DayBar(open: n[3], high: n[2], low: n[1], close: n[4], volume: n.count > 5 ? n[5] : nil)
         }
         return out
     }
@@ -109,6 +109,8 @@ public enum HistorySync {
     private struct Cache: Codable {
         let firstDate: String   // yyyy-MM-dd of the first stored day
         let ohlc: [Double]
+        /// Missing in caches saved before volume was added.
+        var volume: [Double?]? = nil
     }
 
     static var cacheURL: URL? = {
@@ -128,8 +130,10 @@ public enum HistorySync {
         let next = cal.date(byAdding: .day, value: 1, to: bundled.lastDate)!
         let skip = cal.dateComponents([.day], from: first, to: next).day ?? -1
         guard skip >= 0 else { return [] }                  // cache starts after a gap
-        let bars = stride(from: 0, to: c.ohlc.count, by: 4).map {
-            DayBar(open: c.ohlc[$0], high: c.ohlc[$0 + 1], low: c.ohlc[$0 + 2], close: c.ohlc[$0 + 3])
+        let bars = stride(from: 0, to: c.ohlc.count, by: 4).map { o -> DayBar in
+            let k = o / 4
+            let v = c.volume.flatMap { k < $0.count ? $0[k] : nil }
+            return DayBar(open: c.ohlc[o], high: c.ohlc[o + 1], low: c.ohlc[o + 2], close: c.ohlc[o + 3], volume: v)
         }
         return skip < bars.count ? Array(bars[skip...]) : []
     }
@@ -139,7 +143,8 @@ public enum HistorySync {
         guard let url = cacheURL, h.count > bundled.count else { return }
         let extra = h.bars[bundled.count...]
         let first = PriceHistory.utc.date(byAdding: .day, value: bundled.count, to: h.startDate)!
-        let cache = Cache(firstDate: iso(first), ohlc: extra.flatMap { [$0.open, $0.high, $0.low, $0.close] })
+        let cache = Cache(firstDate: iso(first), ohlc: extra.flatMap { [$0.open, $0.high, $0.low, $0.close] },
+                          volume: extra.map(\.volume))
         guard let data = try? JSONEncoder().encode(cache) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)

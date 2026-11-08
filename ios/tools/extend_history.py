@@ -8,6 +8,7 @@ Safety checks before appending:
   * the appended days must be continuous, and today's unfinished candle is dropped.
 
 Run:  python3 ios/tools/extend_history.py
+Volume (BTC) is appended too once tools/add_volume.py has created the "volume" array.
 After running: python3 ios/tools/build_news.py   (milestone headlines are computed from the data)
 """
 import json, urllib.request, datetime as dt, pathlib, statistics, sys
@@ -49,7 +50,7 @@ while cur <= through:
     for t, low, high, op, close, vol in fetch(cur, end + dt.timedelta(days=1)):
         day = dt.datetime.fromtimestamp(t, dt.timezone.utc).date()
         if last < day <= through:
-            new[day] = (op, high, low, close)
+            new[day] = (op, high, low, close, vol)
     cur = end + dt.timedelta(days=1)
 
 # 3) must be continuous
@@ -58,9 +59,11 @@ added = 0
 while day <= through:
     if day not in new:
         sys.exit(f"gap: no candle for {day}; not writing anything")
-    o, h, l, c = new[day]
+    o, h, l, c, v = new[day]
     assert l <= min(o, c) + 1e-6 and h >= max(o, c) - 1e-6, f"bad candle {day}"
     d["ohlc"].extend([o, h, l, c])
+    if "volume" in d:
+        d["volume"].append(round(float(v), 2))
     added += 1
     day += dt.timedelta(days=1)
 

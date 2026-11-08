@@ -56,6 +56,49 @@ public enum Indicators {
         return out
     }
 
+    /// Average volume of the `period` days *before* each day (so a spike doesn't dilute its own baseline).
+    /// Nil unless all of those days have volume.
+    public static func priorAverage(_ v: [Double?], period: Int) -> [Double?] {
+        var out = [Double?](repeating: nil, count: v.count)
+        guard period > 0 else { return out }
+        var sum = 0.0, known = 0
+        for i in v.indices {
+            if i >= 1, let x = v[i - 1] { sum += x; known += 1 }                         // add yesterday
+            if i - 1 - period >= 0, let x = v[i - 1 - period] { sum -= x; known -= 1 }   // drop the oldest
+            if i >= period, known == period { out[i] = sum / Double(period) }
+        }
+        return out
+    }
+
+    /// On-balance volume: a running total that adds the day's volume when the close rises
+    /// and subtracts it when the close falls. Starts at the first day with volume; a day
+    /// with unknown volume after that counts as zero.
+    public static func obv(closes: [Double], volumes: [Double?]) -> [Double?] {
+        var out = [Double?](repeating: nil, count: closes.count)
+        guard let first = volumes.firstIndex(where: { $0 != nil }) else { return out }
+        var total = 0.0
+        out[first] = 0
+        for i in (first + 1)..<max(first + 1, closes.count) {
+            let v = volumes[i] ?? 0
+            if closes[i] > closes[i - 1] { total += v } else if closes[i] < closes[i - 1] { total -= v }
+            out[i] = total
+        }
+        return out
+    }
+
+    /// Simple moving average of a series with gaps: nil unless all `period` values are known.
+    public static func smaOptional(_ v: [Double?], period: Int) -> [Double?] {
+        var out = [Double?](repeating: nil, count: v.count)
+        guard period > 0 else { return out }
+        var sum = 0.0, known = 0
+        for i in v.indices {
+            if let x = v[i] { sum += x; known += 1 }
+            if i >= period, let x = v[i - period] { sum -= x; known -= 1 }
+            if i >= period - 1, known == period { out[i] = sum / Double(period) }
+        }
+        return out
+    }
+
     public struct MACD: Equatable, Sendable {
         public let macd: [Double?]
         public let signal: [Double?]

@@ -35,6 +35,22 @@ public enum Condition: Codable, Equatable, Hashable, Sendable {
     case percentBelowMA(period: Int, percent: Double)
     /// Close is at least `percent` above the lowest close of the last `days`.
     case riseFromLow(days: Int, percent: Double)
+    /// Today's volume is at least `multiple` times the average of the previous `period` days.
+    case volumeAboveAverage(period: Int, multiple: Double)
+    /// Today's volume is at most `multiple` times the average of the previous `period` days.
+    case volumeBelowAverage(period: Int, multiple: Double)
+    /// On-balance volume (volume added on up days, subtracted on down days) is above its `period`-day average.
+    case obvAboveAverage(period: Int)
+    /// On-balance volume is below its `period`-day average.
+    case obvBelowAverage(period: Int)
+
+    /// True for conditions that need trading volume (available from Aug 2011).
+    public var usesVolume: Bool {
+        switch self {
+        case .volumeAboveAverage, .volumeBelowAverage, .obvAboveAverage, .obvBelowAverage: return true
+        default: return false
+        }
+    }
 
     /// Plain-English description for screens.
     public var summary: String {
@@ -59,6 +75,10 @@ public enum Condition: Codable, Equatable, Hashable, Sendable {
         case let .percentAboveMA(n, p): return "Price is \(g(p))% or more above its \(n)-day average"
         case let .percentBelowMA(n, p): return "Price is \(g(p))% or more below its \(n)-day average"
         case let .riseFromLow(d, p): return "Price is \(g(p))% or more above its \(d)-day low"
+        case let .volumeAboveAverage(n, m): return "Volume is \(g(m))× or more its \(n)-day average"
+        case let .volumeBelowAverage(n, m): return "Volume is \(g(m))× or less its \(n)-day average"
+        case let .obvAboveAverage(n): return "On-balance volume is above its \(n)-day average"
+        case let .obvBelowAverage(n): return "On-balance volume is below its \(n)-day average"
         }
     }
 }

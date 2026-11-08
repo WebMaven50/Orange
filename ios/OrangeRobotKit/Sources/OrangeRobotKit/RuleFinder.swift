@@ -229,6 +229,8 @@ enum RuleGenerator {
             case .priceAbove, .priceBelow: return "level"
             case .upPercent, .downPercent, .riseFromLow: return "move"
             case .percentAboveMA, .percentBelowMA: return "ma-distance"
+            case .volumeAboveAverage, .volumeBelowAverage: return "volume"
+            case .obvAboveAverage, .obvBelowAverage: return "obv"
             }
         }.sorted().joined(separator: "+")
     }
@@ -245,6 +247,8 @@ enum RuleGenerator {
             let d = pick([10, 20, 30, 60]), p = pick([8.0, 10, 15, 20, 25, 30])
             s.entry = [.dropFromHigh(days: d, percent: p)]
             if Bool.random(using: &rng) { s.entry.append(.rsiBelow(period: 14, level: pick([30, 35, 40, 45]))) }
+            // Panic selling: the dip comes on unusually heavy volume.
+            if let m = maybe([2.0, 2.5, 3.0], chance: 0.3) { s.entry.append(.volumeAboveAverage(period: 20, multiple: m)) }
             s.exit = Bool.random(using: &rng) ? [.rsiAbove(period: 14, level: pick([55, 60, 65, 70]))] : []
             s.name = "Dip buyer"
         case 1: // oversold bounce
@@ -260,6 +264,8 @@ enum RuleGenerator {
         case 3: // breakout
             let d = pick([20, 30, 55, 100])
             s.entry = [.breakout(days: d)]
+            // A breakout on heavy volume.
+            if let m = maybe([1.5, 2.0, 2.5], chance: 0.4) { s.entry.append(.volumeAboveAverage(period: 20, multiple: m)) }
             s.exit = Bool.random(using: &rng) ? [.priceBelowMA(period: pick([10, 20, 50]))] : []
             s.name = "Breakout rider"
         case 4: // band bounce
@@ -269,6 +275,8 @@ enum RuleGenerator {
             s.name = "Band bouncer"
         default: // momentum
             s.entry = [.macdAboveSignal, .priceAboveMA(period: pick([50, 100, 200]))]
+            // Buyers in control: on-balance volume rising.
+            if let p = maybe([20, 50], chance: 0.35) { s.entry.append(.obvAboveAverage(period: p)) }
             s.exit = [.macdBelowSignal]
             s.name = "Momentum"
         }

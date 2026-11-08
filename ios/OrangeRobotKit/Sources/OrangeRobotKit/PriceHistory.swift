@@ -6,6 +6,12 @@ public struct DayBar: Equatable, Sendable {
     public let high: Double
     public let low: Double
     public let close: Double
+    /// Bitcoin traded that day, in BTC (nil where the data has none, e.g. before Aug 2011).
+    public let volume: Double?
+
+    public init(open: Double, high: Double, low: Double, close: Double, volume: Double? = nil) {
+        self.open = open; self.high = high; self.low = low; self.close = close; self.volume = volume
+    }
 }
 
 /// The real daily BTC/USD history the game is played on.
@@ -75,6 +81,8 @@ public struct PriceHistory: Sendable {
         let startDate: String
         let days: Int
         let ohlc: [Double]
+        /// One entry per day, null where unknown (added by tools/add_volume.py).
+        let volume: [Double?]?
     }
 
     private init(from raw: Raw) {
@@ -82,8 +90,9 @@ public struct PriceHistory: Sendable {
         bars.reserveCapacity(raw.days)
         for i in 0..<raw.days {
             let o = i * 4
+            let v = raw.volume.flatMap { i < $0.count ? $0[i] : nil }
             bars.append(DayBar(open: raw.ohlc[o], high: raw.ohlc[o + 1],
-                               low: raw.ohlc[o + 2], close: raw.ohlc[o + 3]))
+                               low: raw.ohlc[o + 2], close: raw.ohlc[o + 3], volume: v))
         }
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
