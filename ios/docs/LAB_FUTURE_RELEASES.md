@@ -1,6 +1,22 @@
 # Orange Robot Lab: ideas for future releases
 
-Parked on 2026-11-08 so the 1.0 launch can ship. Nothing here is built yet.
+Parked on 2026-11-08. Nothing here is built yet.
+
+## First: move the apps under the company (before the Lab launches)
+
+Decided 2026-11-08: hold the Lab release until the apps are published by a company, not a person.
+
+1. Form the company (LLC or corporation; ask an accountant/attorney which). Note its exact legal name and address.
+2. Get a free D-U-N-S number for that exact name and address (Apple checks it).
+3. Company website/email on a domain (theorangerobot.com works), for Apple's verification.
+4. Ask Apple Developer Support to **convert the existing Individual account to an Organization**.
+   Apps, bundle ids and reviews stay put; the App Store seller name becomes the company.
+   (Alternative: new Organization account + App Transfer for each app. More work.)
+5. App Store Connect: update Agreements, Tax and Banking to the company; set each app's
+   Copyright field to the company name.
+6. Website: privacy page footer and terms name the company. The Cloudflare Workers are
+   reached at `victor-cb4.workers.dev` (visible in page source); move them to custom
+   domains such as `api.theorangerobot.com` and update every page's CSP.
 
 ## More order types (Kraken-style), no margin
 
@@ -45,3 +61,20 @@ What it would take:
    "Dip buyer just simulated buying $2,500 of bitcoin at $61,234 (2:35 PM)".
 5. **App Store**: the Lab's own bundle id/topic and push entitlement; update the privacy answers,
    because rules and a device token would leave the phone.
+
+### Paying for it: "Real-time alerts" subscription
+
+Daily-close alerts stay free. Real-time (5-min / 15-min / 1-hour) simulated alerts are paid.
+
+- Suggested: **$4.99/month or $34.99/year, 7-day free trial.**
+  Alternative launch price: $2.99/month or $24.99/year as an "early supporter" price that
+  early subscribers keep, with new subscribers paying $4.99 later.
+- With Apple's Small Business Program (15%), you keep about $4.24 per month at $4.99
+  ($2.54 at $2.99). Server cost is small (Cloudflare Workers paid plan, about $5/month).
+- Easier to run sales or lower the price later than to raise it on existing subscribers.
+- Build: StoreKit 2 auto-renewing subscription, a paywall (price, length, terms and privacy
+  links, Restore Purchases), and the server only pushes to devices with an active
+  subscription (check the signed App Store transaction).
+- Keep the word "simulated" in alerts, the paywall and the listing.
+- Do this after the apps move to the company developer account, so subscription money,
+  tax forms and the seller name are the company's.
