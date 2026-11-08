@@ -79,16 +79,13 @@ Daily-close alerts stay free. Real-time (5-min / 15-min / 1-hour) simulated aler
 - Do this after the apps move to the company developer account, so subscription money,
   tax forms and the seller name are the company's.
 
-## Market-flow conditions: stablecoin supply and ETF flows
+## Market-flow conditions: ETF flows (stablecoin supply is done)
 
 Checked 2026-11-08.
 
-- **Stablecoin supply growth** ("dry powder": is the total supply of dollar stablecoins rising or falling):
-  DefiLlama `https://stablecoins.llama.fi/stablecoincharts/all`. Free, no key, daily history from
-  Nov 2017 (about $292B today). Same shape as the MVRV data (built 2026-11-08 in `OnChain.swift`):
-  add a series to the bundle and to `OnChainSync`, then "Stablecoin supply grew X% over N days" /
-  "shrank" conditions. Useful history starts around 2019,
-  when supply was large enough to matter.
+- **Stablecoin supply growth**: built 2026-11-08 ("Stablecoin supply is growing / shrinking").
+  DefiLlama from mid-2020 (daily sync uses it); before that the major coins on Coin Metrics,
+  scaled to match. Starts January 2017.
 - **Spot Bitcoin ETF net flows** (inflows minus outflows): only exist from 11 Jan 2024, published
   once a day after the US market closes, so never real time. Farside blocks automated requests;
   SoSoValue has a free API with a key; CoinGlass is paid. A rule using it can only be tested from

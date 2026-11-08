@@ -7,8 +7,15 @@ daily from 2010-07-18. The app turns these into the MVRV Z-Score:
     Z = (market cap - realized cap) / standard deviation of market cap so far
 using only the days up to each day, so backtests never see the future.
 
-Adds two arrays, one entry per day of the bundled history (null where unknown):
-    "marketCap": USD millions,  "mvrv": ratio.
+Also adds the total supply of dollar stablecoins ("dry powder"), in USD millions:
+  * DefiLlama (stablecoins.llama.fi/stablecoincharts/all, free, no key) from 2020-07-01. The app's
+    daily sync uses the same source.
+  * Before that DefiLlama is missing early Tether, so the sum of the major coins on Coin Metrics
+    (USDT, USDC, DAI, BUSD, TUSD, USDP, GUSD) is used, scaled to DefiLlama's level (median ratio
+    over Jul-Dec 2020) so there is no step at the seam. Starts 2017-01-01.
+
+Adds three arrays, one entry per day of the bundled history (null where unknown):
+    "marketCap": USD millions,  "mvrv": ratio,  "stablecoins": USD millions.
 The app downloads newer days itself (OnChainSync). Re-run after tools/extend_history.py
 to cover the new days in the bundle.  Run:  python3 ios/tools/add_onchain.py
 """
@@ -48,6 +55,48 @@ for i in range(n):
 
 if missing > 10:
     sys.exit(f"{missing} days missing from Coin Metrics; not writing")
-d["marketCap"], d["mvrv"] = mcap, mvrv
+
+# ---- Stablecoin supply ----
+import statistics
+def get(url):
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "orange-robot-data"}), timeout=60))
+
+ll = {}
+for r in get("https://stablecoins.llama.fi/stablecoincharts/all"):
+    v = (r.get("totalCirculatingUSD") or {}).get("peggedUSD")
+    if v:
+        ll[dt.datetime.fromtimestamp(int(r["date"]), dt.timezone.utc).date()] = float(v)
+
+cm, url = {}, ("https://community-api.coinmetrics.io/v4/timeseries/asset-metrics"
+               "?assets=usdt,usdc,dai,busd,tusd,pax,gusd&metrics=SplyCur&frequency=1d&page_size=10000")
+while url:
+    page = get(url)
+    for r in page["data"]:
+        if r.get("SplyCur"):
+            day = dt.date.fromisoformat(r["time"][:10])
+            cm[day] = cm.get(day, 0) + float(r["SplyCur"])
+    url = page.get("next_page_url")
+
+SEAM, STABLE_FROM = dt.date(2020, 7, 1), dt.date(2017, 1, 1)
+ratios = [ll[x] / cm[x] for x in ll if SEAM <= x <= dt.date(2020, 12, 31) and cm.get(x)]
+if len(ratios) < 100:
+    sys.exit("not enough overlap to scale the Coin Metrics stablecoin total")
+scale = statistics.median(ratios)
+stable, smissing = [], 0
+for i in range(n):
+    day = start + dt.timedelta(days=i)
+    v = None
+    if day >= SEAM:
+        v = ll.get(day)
+    elif day >= STABLE_FROM and day in cm:
+        v = cm[day] * scale
+    if day >= STABLE_FROM and v is None:
+        smissing += 1
+    stable.append(None if v is None else round(v / 1e6, 2))
+if smissing > 10:
+    sys.exit(f"{smissing} days missing stablecoin supply; not writing")
+
+d["marketCap"], d["mvrv"], d["stablecoins"] = mcap, mvrv, stable
 PATH.write_text(json.dumps(d))
 print(f"wrote market cap and MVRV for {n - missing}/{n} days ({start} on)")
+print(f"stablecoins: Coin Metrics x{scale:.3f} before {SEAM}, DefiLlama after; {smissing} days missing since {STABLE_FROM}")

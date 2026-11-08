@@ -233,6 +233,7 @@ enum RuleGenerator {
             case .obvAboveAverage, .obvBelowAverage: return "obv"
             case .piCycleTop: return "pi-cycle"
             case .mvrvZAbove, .mvrvZBelow: return "mvrv"
+            case .stablecoinsUp, .stablecoinsDown: return "stablecoins"
             }
         }.sorted().joined(separator: "+")
     }
@@ -251,6 +252,8 @@ enum RuleGenerator {
             if Bool.random(using: &rng) { s.entry.append(.rsiBelow(period: 14, level: pick([30, 35, 40, 45]))) }
             // Panic selling: the dip comes on unusually heavy volume.
             if let m = maybe([2.0, 2.5, 3.0], chance: 0.3) { s.entry.append(.volumeAboveAverage(period: 20, multiple: m)) }
+            // Dry powder: cash is piling up in stablecoins, ready to buy.
+            if let p = maybe([2.0, 3.0, 5.0], chance: 0.25) { s.entry.append(.stablecoinsUp(days: 30, percent: p)) }
             s.exit = Bool.random(using: &rng) ? [.rsiAbove(period: 14, level: pick([55, 60, 65, 70]))] : []
             s.name = "Dip buyer"
         case 1: // oversold bounce
@@ -279,6 +282,7 @@ enum RuleGenerator {
             s.entry = [.macdAboveSignal, .priceAboveMA(period: pick([50, 100, 200]))]
             // Buyers in control: on-balance volume rising.
             if let p = maybe([20, 50], chance: 0.35) { s.entry.append(.obvAboveAverage(period: p)) }
+            if let p = maybe([2.0, 5.0], chance: 0.25) { s.entry.append(.stablecoinsUp(days: 30, percent: p)) }
             s.exit = [.macdBelowSignal]
             s.name = "Momentum"
         default: // market cycle: buy when MVRV says cheap, sell when it (or the Pi Cycle) says overheated

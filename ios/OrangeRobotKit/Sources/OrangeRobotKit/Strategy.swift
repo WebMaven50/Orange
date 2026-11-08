@@ -50,6 +50,10 @@ public enum Condition: Codable, Equatable, Hashable, Sendable {
     case mvrvZAbove(level: Double)
     /// MVRV Z-Score is below `level`.
     case mvrvZBelow(level: Double)
+    /// Total dollar-stablecoin supply grew at least `percent` over the last `days` days ("dry powder").
+    case stablecoinsUp(days: Int, percent: Double)
+    /// Total dollar-stablecoin supply shrank at least `percent` over the last `days` days.
+    case stablecoinsDown(days: Int, percent: Double)
 
     /// True for conditions that need trading volume (available from Aug 2011).
     public var usesVolume: Bool {
@@ -59,10 +63,10 @@ public enum Condition: Codable, Equatable, Hashable, Sendable {
         }
     }
 
-    /// True for conditions that need on-chain data (MVRV, from Coin Metrics).
+    /// True for conditions that need outside market data (MVRV, stablecoin supply).
     public var usesOnChain: Bool {
         switch self {
-        case .mvrvZAbove, .mvrvZBelow: return true
+        case .mvrvZAbove, .mvrvZBelow, .stablecoinsUp, .stablecoinsDown: return true
         default: return false
         }
     }
@@ -98,6 +102,8 @@ public enum Condition: Codable, Equatable, Hashable, Sendable {
             return d <= 1 ? "Pi Cycle Top fires today" : "Pi Cycle Top fired in the last \(d) days"
         case let .mvrvZAbove(l): return "MVRV Z-Score is above \(g(l))"
         case let .mvrvZBelow(l): return "MVRV Z-Score is below \(g(l))"
+        case let .stablecoinsUp(d, p): return "Stablecoin supply grew \(g(p))% or more over \(d) days"
+        case let .stablecoinsDown(d, p): return "Stablecoin supply shrank \(g(p))% or more over \(d) days"
         }
     }
 }

@@ -130,3 +130,77 @@ final class CycleIndicatorTests: XCTestCase {
         XCTAssertEqual(on.lastKnownIndex, on.count - 1)
     }
 }
+
+final class StablecoinTests: XCTestCase {
+    private func day(_ s: String) -> Date { OnChainSync.isoFormatter.date(from: s)! }
+
+    func testGrowthAndShrinkConditions() {
+        let start = day("2024-01-01")
+        let bars = (0..<10).map { _ in DayBar(open: 1, high: 1, low: 1, close: 1) }
+        let h = PriceHistory(startDate: start, bars: bars)
+        // Supply: 100 for 5 days, then 106, 106, 99, 99, 99.
+        let s: [Double?] = [100, 100, 100, 100, 100, 106, 106, 99, 99, 99]
+        let on = OnChainHistory(startDate: start, marketCap: [], mvrv: [], stablecoins: s)
+        let bt = Backtester(history: h, onChain: on, reference: h)
+        XCTAssertTrue(bt.isTrue(.stablecoinsUp(days: 1, percent: 5), at: 5))      // 100 -> 106
+        XCTAssertFalse(bt.isTrue(.stablecoinsUp(days: 1, percent: 5), at: 6))     // flat
+        XCTAssertTrue(bt.isTrue(.stablecoinsUp(days: 5, percent: 6), at: 6))      // 100 -> 106
+        XCTAssertTrue(bt.isTrue(.stablecoinsDown(days: 1, percent: 6), at: 7))    // 106 -> 99
+        XCTAssertFalse(bt.isTrue(.stablecoinsDown(days: 1, percent: 6), at: 8))
+        XCTAssertFalse(bt.isTrue(.stablecoinsUp(days: 3, percent: 1), at: 2))     // looks before the data
+    }
+
+    func testShortHistoryLooksBackBeforeItsStart() {
+        // On-chain data starts 30 days before the price history.
+        let onStart = day("2024-01-01")
+        let s: [Double?] = (0..<40).map { $0 < 30 ? 100 : 110 }
+        let on = OnChainHistory(startDate: onStart, marketCap: [], mvrv: [], stablecoins: s)
+        let h = PriceHistory(startDate: day("2024-01-31"), bars: (0..<10).map { _ in DayBar(open: 1, high: 1, low: 1, close: 1) })
+        let bt = Backtester(history: h, onChain: on, reference: h)
+        XCTAssertTrue(bt.isTrue(.stablecoinsUp(days: 20, percent: 9), at: 0))
+        XCTAssertFalse(bt.isTrue(.stablecoinsUp(days: 20, percent: 11), at: 0))
+    }
+
+    func testBundledSupplyIsContinuousAndKnown() {
+        let on = OnChainHistory.bundled
+        let bt = Backtester(history: .bundled, onChain: on)
+        // No step at the Coin Metrics -> DefiLlama seam on 2020-07-01.
+        let seam = bt.dayIndex(for: day("2020-07-01"))
+        let before = on.stablecoins[seam - 1]!, after = on.stablecoins[seam]!
+        XCTAssertEqual(after / before, 1, accuracy: 0.03)
+        // Supply roughly doubled in early 2021 and fell after the May 2022 Terra collapse.
+        XCTAssertTrue(bt.isTrue(.stablecoinsUp(days: 90, percent: 50), at: bt.dayIndex(for: day("2021-04-01"))))
+        XCTAssertTrue(bt.isTrue(.stablecoinsDown(days: 60, percent: 5), at: bt.dayIndex(for: day("2022-07-01"))))
+        // Nothing before 2017.
+        XCTAssertNil(on.stablecoins[bt.dayIndex(for: day("2016-12-31"))])
+        XCTAssertNotNil(on.stablecoins[bt.dayIndex(for: day("2017-01-01"))])
+        XCTAssertEqual(on.lastStablecoinIndex, on.count - 1)
+    }
+
+    func testParseAndMergeDefiLlama() throws {
+        let base = OnChainHistory(startDate: day("2026-01-01"), marketCap: [], mvrv: [], stablecoins: [300_000, 301_000])
+        func ts(_ s: String) -> Int { Int(day(s).timeIntervalSince1970) }
+        let json = """
+        [{"date":"\(ts("2026-01-02"))","totalCirculatingUSD":{"peggedUSD":301000000000,"peggedEUR":5}},
+         {"date":"\(ts("2026-01-03"))","totalCirculatingUSD":{"peggedUSD":302000000000}},
+         {"date":"\(ts("2026-01-04"))","totalCirculatingUSD":{"peggedUSD":303000000000}}]
+        """.data(using: .utf8)!
+        let fetched = try OnChainSync.parseStablecoins(json)
+        XCTAssertEqual(fetched[day("2026-01-03")]!, 302_000, accuracy: 1e-6)
+        // Today (Jan 4) isn't finished, so only Jan 3 is added.
+        let merged = try OnChainSync.mergeStablecoins(base, with: fetched, through: day("2026-01-03"))
+        XCTAssertEqual(merged.stablecoins, [300_000, 301_000, 302_000])
+        let bad = try OnChainSync.parseStablecoins("""
+        [{"date":"\(ts("2026-01-02"))","totalCirculatingUSD":{"peggedUSD":400000000000}}]
+        """.data(using: .utf8)!)
+        XCTAssertThrowsError(try OnChainSync.mergeStablecoins(base, with: bad, through: day("2026-01-03")))
+    }
+
+    func testSummaries() throws {
+        XCTAssertEqual(Condition.stablecoinsUp(days: 30, percent: 3).summary, "Stablecoin supply grew 3% or more over 30 days")
+        XCTAssertEqual(Condition.stablecoinsDown(days: 7, percent: 1.5).summary, "Stablecoin supply shrank 1.5% or more over 7 days")
+        XCTAssertTrue(Condition.stablecoinsUp(days: 30, percent: 3).usesOnChain)
+        let c = Condition.stablecoinsUp(days: 30, percent: 3)
+        XCTAssertEqual(try JSONDecoder().decode(Condition.self, from: JSONEncoder().encode(c)), c)
+    }
+}

@@ -93,6 +93,12 @@ public final class Backtester {
     private let onChainSource: OnChainHistory?
     private let reference: PriceHistory?
     private lazy var mvrvZLine: [Double?] = (onChainSource ?? .current).mvrvZ(alignedTo: history)
+    /// Stablecoin supply, with `stableLead` earlier days in front so a short history (a live
+    /// test) can still look back N days.
+    private lazy var stableLine: (values: [Double?], lead: Int) = {
+        let lead = 400
+        return ((onChainSource ?? .current).stablecoins(alignedTo: history, lead: lead), lead)
+    }()
     /// For each day, the most recent day (at or before it) the Pi Cycle Top fired.
     private lazy var lastPiCross: [Int?] = {
         // The 350-day average needs a long run of prices. A short history (a live test)
@@ -166,6 +172,14 @@ public final class Backtester {
         prevHighCache[n] = out; return out
     }
 
+    /// Stablecoin supply today and `d` days ago, if both are known.
+    private func stableChange(_ i: Int, _ d: Int) -> (Double, Double)? {
+        let (v, lead) = stableLine
+        let k = i + lead, j = k - max(d, 1)
+        guard j >= 0, k < v.count, let now = v[k], let then = v[j], then > 0 else { return nil }
+        return (now, then)
+    }
+
     private func volumeAverage(_ p: Int) -> [Double?] {
         if let c = volumeAvgCache[p] { return c }
         let v = Indicators.priorAverage(volumes, period: p); volumeAvgCache[p] = v; return v
@@ -228,6 +242,12 @@ public final class Backtester {
             return i - last < max(d, 1)
         case let .mvrvZAbove(l): return mvrvZLine[i].map { $0 > l } ?? false
         case let .mvrvZBelow(l): return mvrvZLine[i].map { $0 < l } ?? false
+        case let .stablecoinsUp(d, p):
+            guard let (now, then) = stableChange(i, d) else { return false }
+            return now >= then * (1 + p / 100)
+        case let .stablecoinsDown(d, p):
+            guard let (now, then) = stableChange(i, d) else { return false }
+            return now <= then * (1 - p / 100)
         }
     }
 

@@ -6,7 +6,7 @@ enum ConditionKind: String, CaseIterable, Identifiable {
     case dropFromHigh, breakout, belowLowerBand, aboveUpperBand, macdAbove, macdBelow
     case priceAbove, priceBelow, upPercent, downPercent, percentAboveMA, percentBelowMA, riseFromLow
     case volumeAbove, volumeBelow, obvAbove, obvBelow
-    case piCycleTop, mvrvZAbove, mvrvZBelow
+    case piCycleTop, mvrvZAbove, mvrvZBelow, stablecoinsUp, stablecoinsDown
     var id: String { rawValue }
 
     var title: String {
@@ -37,6 +37,8 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .piCycleTop: return "Pi Cycle Top has fired (cycle top signal)"
         case .mvrvZAbove: return "MVRV Z-Score is above… (overheated)"
         case .mvrvZBelow: return "MVRV Z-Score is below… (undervalued)"
+        case .stablecoinsUp: return "Stablecoin supply is growing (dry powder)"
+        case .stablecoinsDown: return "Stablecoin supply is shrinking"
         }
     }
 
@@ -59,6 +61,7 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .obvAbove, .obvBelow: return [("Average days", 5...200, 1)]
         case .piCycleTop: return [("Within the last (days)", 1...365, 1)]
         case .mvrvZAbove, .mvrvZBelow: return [("Z-Score", -2...12, 0.25)]
+        case .stablecoinsUp, .stablecoinsDown: return [("Over how many days", 1...365, 1), ("Change (%)", 0.5...100, 0.5)]
         }
     }
 
@@ -85,6 +88,8 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .piCycleTop: return [30]
         case .mvrvZAbove: return [7]
         case .mvrvZBelow: return [0]
+        case .stablecoinsUp: return [30, 3]
+        case .stablecoinsDown: return [30, 2]
         }
     }
 
@@ -117,6 +122,8 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .piCycleTop: return .piCycleTop(withinDays: a)
         case .mvrvZAbove: return .mvrvZAbove(level: ((v.first ?? 0) * 100).rounded() / 100)
         case .mvrvZBelow: return .mvrvZBelow(level: ((v.first ?? 0) * 100).rounded() / 100)
+        case .stablecoinsUp: return .stablecoinsUp(days: a, percent: b)
+        case .stablecoinsDown: return .stablecoinsDown(days: a, percent: b)
         }
     }
 
@@ -129,6 +136,8 @@ enum ConditionKind: String, CaseIterable, Identifiable {
             return "Fires when the 111-day average crosses above twice the 350-day average. It has fired four times: April 2013, December 2013, December 2017 and April 2021, each close to a cycle top. Best used as a sell rule."
         case .mvrvZAbove, .mvrvZBelow:
             return "Compares Bitcoin's market value with the price every coin last moved at (on-chain data from Coin Metrics, updated daily). Past tops scored about 7 to 10; bear-market bottoms dropped below 0. The score here uses only data up to each day, so it can differ a little from charts online. Starts July 2011."
+        case .stablecoinsUp, .stablecoinsDown:
+            return "Total dollar stablecoins (USDT, USDC and others): cash parked in crypto, ready to buy. Growing supply has often come before rallies; shrinking supply means money leaving. Daily from DefiLlama (Coin Metrics before mid-2020). Starts January 2017."
         default:
             return nil
         }
@@ -162,6 +171,8 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case let .piCycleTop(d): return (.piCycleTop, [Double(d)])
         case let .mvrvZAbove(l): return (.mvrvZAbove, [l])
         case let .mvrvZBelow(l): return (.mvrvZBelow, [l])
+        case let .stablecoinsUp(d, p): return (.stablecoinsUp, [Double(d), p])
+        case let .stablecoinsDown(d, p): return (.stablecoinsDown, [Double(d), p])
         }
     }
 }
