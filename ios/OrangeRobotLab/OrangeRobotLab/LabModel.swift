@@ -58,8 +58,10 @@ final class LabModel {
     /// can run right up to yesterday without an app update. Day numbers never change
     /// (days are only ever appended), so results already on screen stay valid.
     func syncHistory() async {
-        await HistorySync.refresh()
-        if PriceHistory.current.count > backtester.dayCount {
+        async let prices = HistorySync.refresh()
+        async let onChain = OnChainSync.refresh()     // MVRV data, kept separately
+        let (newPriceDays, newOnChainDays) = await (prices, onChain)
+        if newPriceDays > 0 || newOnChainDays > 0 || PriceHistory.current.count > backtester.dayCount {
             backtester = Backtester(history: .current)
         }
     }

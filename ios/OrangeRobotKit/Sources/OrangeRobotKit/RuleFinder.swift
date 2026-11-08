@@ -231,6 +231,8 @@ enum RuleGenerator {
             case .percentAboveMA, .percentBelowMA: return "ma-distance"
             case .volumeAboveAverage, .volumeBelowAverage: return "volume"
             case .obvAboveAverage, .obvBelowAverage: return "obv"
+            case .piCycleTop: return "pi-cycle"
+            case .mvrvZAbove, .mvrvZBelow: return "mvrv"
             }
         }.sorted().joined(separator: "+")
     }
@@ -242,7 +244,7 @@ enum RuleGenerator {
         }
 
         var s = Strategy()
-        switch Int.random(in: 0..<6, using: &rng) {
+        switch Int.random(in: 0..<7, using: &rng) {
         case 0: // buy the dip
             let d = pick([10, 20, 30, 60]), p = pick([8.0, 10, 15, 20, 25, 30])
             s.entry = [.dropFromHigh(days: d, percent: p)]
@@ -273,18 +275,30 @@ enum RuleGenerator {
             s.entry = [.belowLowerBand(period: p, deviations: k)]
             s.exit = [pick([.priceAboveMA(period: p), .aboveUpperBand(period: p, deviations: k)])]
             s.name = "Band bouncer"
-        default: // momentum
+        case 5: // momentum
             s.entry = [.macdAboveSignal, .priceAboveMA(period: pick([50, 100, 200]))]
             // Buyers in control: on-balance volume rising.
             if let p = maybe([20, 50], chance: 0.35) { s.entry.append(.obvAboveAverage(period: p)) }
             s.exit = [.macdBelowSignal]
             s.name = "Momentum"
+        default: // market cycle: buy when MVRV says cheap, sell when it (or the Pi Cycle) says overheated
+            s.entry = [.mvrvZBelow(level: pick([0.0, 0.5, 1.0, 1.5]))]
+            s.exit = Bool.random(using: &rng)
+                ? [.mvrvZAbove(level: pick([3.0, 5.0, 7.0])), .piCycleTop(withinDays: 30)]
+                : [.mvrvZAbove(level: pick([2.0, 3.0, 5.0, 7.0]))]
+            s.name = "Cycle investor"
         }
         s.stopLossPercent = maybe([5.0, 8, 10, 15, 20])
         s.takeProfitPercent = maybe([10.0, 15, 25, 40, 60, 100], chance: 0.45)
         s.trailingStopPercent = maybe([8.0, 12, 15, 20, 30], chance: 0.4)
         s.positionPercent = pick([50.0, 75, 100])
         s.limitEntryDiscountPercent = maybe([2.0, 4, 6], chance: 0.25)
+        if s.name == "Cycle investor" {
+            // Cycle trades last months to years; tight stops and small targets would cut them short.
+            s.stopLossPercent = maybe([25.0, 35], chance: 0.4)
+            s.takeProfitPercent = nil
+            s.trailingStopPercent = maybe([25.0, 35], chance: 0.3)
+        }
         // A rule set with no way out other than the end of the test is just "buy and forget".
         if s.exit.isEmpty, s.stopLossPercent == nil, s.takeProfitPercent == nil, s.trailingStopPercent == nil {
             s.trailingStopPercent = pick([12.0, 20])

@@ -90,11 +90,40 @@ public final class Backtester {
     private var volumeAvgCache: [Int: [Double?]] = [:]
     private lazy var obvLine: [Double?] = Indicators.obv(closes: closes, volumes: volumes)
     private var obvAvgCache: [Int: [Double?]] = [:]
+    private let onChainSource: OnChainHistory?
+    private let reference: PriceHistory?
+    private lazy var mvrvZLine: [Double?] = (onChainSource ?? .current).mvrvZ(alignedTo: history)
+    /// For each day, the most recent day (at or before it) the Pi Cycle Top fired.
+    private lazy var lastPiCross: [Int?] = {
+        // The 350-day average needs a long run of prices. A short history (a live test)
+        // borrows the days before it from the full history.
+        let ref = reference ?? .current
+        let offset = Int(((history.startDate.timeIntervalSince1970 - ref.startDate.timeIntervalSince1970) / 86_400).rounded())
+        var series = closes, lead = 0
+        if offset > 0, offset <= ref.count {
+            series = ref.bars[0..<offset].map(\.close) + closes
+            lead = offset
+        }
+        let crosses = Indicators.piCycleCrosses(series)
+        var out = [Int?](repeating: nil, count: closes.count)
+        var last: Int?
+        for k in crosses.indices {
+            if crosses[k] { last = k - lead }
+            if k >= lead { out[k - lead] = last }
+        }
+        return out
+    }()
 
-    public init(history: PriceHistory = .current) {
+    /// - Parameters:
+    ///   - onChain: MVRV data (defaults to `OnChainHistory.current`).
+    ///   - reference: longer price history that short histories borrow earlier days from
+    ///     for the Pi Cycle's 350-day average (defaults to `PriceHistory.current`).
+    public init(history: PriceHistory = .current, onChain: OnChainHistory? = nil, reference: PriceHistory? = nil) {
         self.history = history
         self.closes = history.bars.map(\.close)
         self.volumes = history.bars.map(\.volume)
+        self.onChainSource = onChain
+        self.reference = reference
     }
 
     public var dayCount: Int { history.count }
@@ -194,6 +223,11 @@ public final class Backtester {
         case let .obvBelowAverage(n):
             guard let o = obvLine[i], let a = obvAverage(n)[i] else { return false }
             return o < a
+        case let .piCycleTop(d):
+            guard let last = lastPiCross[i] else { return false }
+            return i - last < max(d, 1)
+        case let .mvrvZAbove(l): return mvrvZLine[i].map { $0 > l } ?? false
+        case let .mvrvZBelow(l): return mvrvZLine[i].map { $0 < l } ?? false
         }
     }
 

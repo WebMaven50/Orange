@@ -145,4 +145,16 @@ public enum Indicators {
         }
         return Bands(middle: mid, upper: up, lower: lo)
     }
+
+    /// Days on which the Pi Cycle Top fired: the 111-day average crossed above twice the
+    /// 350-day average (it was at or below the day before).
+    public static func piCycleCrosses(_ closes: [Double]) -> [Bool] {
+        let fast = sma(closes, period: 111), slow = sma(closes, period: 350)
+        var out = [Bool](repeating: false, count: closes.count)
+        for i in closes.indices where i >= 1 {
+            guard let f = fast[i], let s = slow[i], let pf = fast[i - 1], let ps = slow[i - 1] else { continue }
+            out[i] = f > 2 * s && pf <= 2 * ps
+        }
+        return out
+    }
 }

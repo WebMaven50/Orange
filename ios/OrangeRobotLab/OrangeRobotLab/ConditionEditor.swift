@@ -6,6 +6,7 @@ enum ConditionKind: String, CaseIterable, Identifiable {
     case dropFromHigh, breakout, belowLowerBand, aboveUpperBand, macdAbove, macdBelow
     case priceAbove, priceBelow, upPercent, downPercent, percentAboveMA, percentBelowMA, riseFromLow
     case volumeAbove, volumeBelow, obvAbove, obvBelow
+    case piCycleTop, mvrvZAbove, mvrvZBelow
     var id: String { rawValue }
 
     var title: String {
@@ -33,6 +34,9 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .volumeBelow: return "Volume is lighter than usual"
         case .obvAbove: return "On-balance volume is rising (buyers)"
         case .obvBelow: return "On-balance volume is falling (sellers)"
+        case .piCycleTop: return "Pi Cycle Top has fired (cycle top signal)"
+        case .mvrvZAbove: return "MVRV Z-Score is above… (overheated)"
+        case .mvrvZBelow: return "MVRV Z-Score is below… (undervalued)"
         }
     }
 
@@ -53,6 +57,8 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .volumeAbove: return [("Average days", 5...100, 1), ("Times average (×)", 1.1...10, 0.1)]
         case .volumeBelow: return [("Average days", 5...100, 1), ("Times average (×)", 0.1...1, 0.05)]
         case .obvAbove, .obvBelow: return [("Average days", 5...200, 1)]
+        case .piCycleTop: return [("Within the last (days)", 1...365, 1)]
+        case .mvrvZAbove, .mvrvZBelow: return [("Z-Score", -2...12, 0.25)]
         }
     }
 
@@ -76,6 +82,9 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .volumeAbove: return [20, 2]
         case .volumeBelow: return [20, 0.7]
         case .obvAbove, .obvBelow: return [20]
+        case .piCycleTop: return [30]
+        case .mvrvZAbove: return [7]
+        case .mvrvZBelow: return [0]
         }
     }
 
@@ -105,6 +114,23 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case .volumeBelow: return .volumeBelowAverage(period: a, multiple: (b * 100).rounded() / 100)
         case .obvAbove: return .obvAboveAverage(period: a)
         case .obvBelow: return .obvBelowAverage(period: a)
+        case .piCycleTop: return .piCycleTop(withinDays: a)
+        case .mvrvZAbove: return .mvrvZAbove(level: ((v.first ?? 0) * 100).rounded() / 100)
+        case .mvrvZBelow: return .mvrvZBelow(level: ((v.first ?? 0) * 100).rounded() / 100)
+        }
+    }
+
+    /// Extra explanation shown under the summary, if any.
+    var note: String? {
+        switch self {
+        case .volumeAbove, .volumeBelow, .obvAbove, .obvBelow:
+            return "Volume is Bitcoin traded per day. Data starts in August 2011, so this condition is never true before then."
+        case .piCycleTop:
+            return "Fires when the 111-day average crosses above twice the 350-day average. It has fired four times: April 2013, December 2013, December 2017 and April 2021, each close to a cycle top. Best used as a sell rule."
+        case .mvrvZAbove, .mvrvZBelow:
+            return "Compares Bitcoin's market value with the price every coin last moved at (on-chain data from Coin Metrics, updated daily). Past tops scored about 7 to 10; bear-market bottoms dropped below 0. The score here uses only data up to each day, so it can differ a little from charts online. Starts July 2011."
+        default:
+            return nil
         }
     }
 
@@ -133,6 +159,9 @@ enum ConditionKind: String, CaseIterable, Identifiable {
         case let .volumeBelowAverage(n, m): return (.volumeBelow, [Double(n), m])
         case let .obvAboveAverage(n): return (.obvAbove, [Double(n)])
         case let .obvBelowAverage(n): return (.obvBelow, [Double(n)])
+        case let .piCycleTop(d): return (.piCycleTop, [Double(d)])
+        case let .mvrvZAbove(l): return (.mvrvZAbove, [l])
+        case let .mvrvZBelow(l): return (.mvrvZBelow, [l])
         }
     }
 }
@@ -184,8 +213,8 @@ struct ConditionEditor: View {
                             SectionLabel("The robot checks")
                             Text(kind.make(values).summary).font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(Theme.text)
-                            if kind.make(values).usesVolume {
-                                Text("Volume is Bitcoin traded per day. Data starts in August 2011, so this condition is never true before then.")
+                            if let note = kind.note {
+                                Text(note)
                                     .font(.system(size: 12)).foregroundStyle(Theme.dim)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .padding(.top, 4)

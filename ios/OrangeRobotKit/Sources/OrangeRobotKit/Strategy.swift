@@ -43,11 +43,26 @@ public enum Condition: Codable, Equatable, Hashable, Sendable {
     case obvAboveAverage(period: Int)
     /// On-balance volume is below its `period`-day average.
     case obvBelowAverage(period: Int)
+    /// Pi Cycle Top: the 111-day average crossed above twice the 350-day average
+    /// on one of the last `withinDays` days (today included).
+    case piCycleTop(withinDays: Int)
+    /// MVRV Z-Score is above `level` (on-chain data, see `OnChainHistory`).
+    case mvrvZAbove(level: Double)
+    /// MVRV Z-Score is below `level`.
+    case mvrvZBelow(level: Double)
 
     /// True for conditions that need trading volume (available from Aug 2011).
     public var usesVolume: Bool {
         switch self {
         case .volumeAboveAverage, .volumeBelowAverage, .obvAboveAverage, .obvBelowAverage: return true
+        default: return false
+        }
+    }
+
+    /// True for conditions that need on-chain data (MVRV, from Coin Metrics).
+    public var usesOnChain: Bool {
+        switch self {
+        case .mvrvZAbove, .mvrvZBelow: return true
         default: return false
         }
     }
@@ -79,6 +94,10 @@ public enum Condition: Codable, Equatable, Hashable, Sendable {
         case let .volumeBelowAverage(n, m): return "Volume is \(g(m))× or less its \(n)-day average"
         case let .obvAboveAverage(n): return "On-balance volume is above its \(n)-day average"
         case let .obvBelowAverage(n): return "On-balance volume is below its \(n)-day average"
+        case let .piCycleTop(d):
+            return d <= 1 ? "Pi Cycle Top fires today" : "Pi Cycle Top fired in the last \(d) days"
+        case let .mvrvZAbove(l): return "MVRV Z-Score is above \(g(l))"
+        case let .mvrvZBelow(l): return "MVRV Z-Score is below \(g(l))"
         }
     }
 }

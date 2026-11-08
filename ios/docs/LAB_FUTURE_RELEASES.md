@@ -83,10 +83,11 @@ Daily-close alerts stay free. Real-time (5-min / 15-min / 1-hour) simulated aler
 
 Checked 2026-11-08.
 
-- **Stablecoin supply growth** (is the total supply of dollar stablecoins rising or falling):
+- **Stablecoin supply growth** ("dry powder": is the total supply of dollar stablecoins rising or falling):
   DefiLlama `https://stablecoins.llama.fi/stablecoincharts/all`. Free, no key, daily history from
-  Nov 2017 (about $292B today). Fits like volume: bundle the history, sync new days, add
-  "Stablecoin supply grew X% over N days" / "shrank" conditions. Useful history starts around 2019,
+  Nov 2017 (about $292B today). Same shape as the MVRV data (built 2026-11-08 in `OnChain.swift`):
+  add a series to the bundle and to `OnChainSync`, then "Stablecoin supply grew X% over N days" /
+  "shrank" conditions. Useful history starts around 2019,
   when supply was large enough to matter.
 - **Spot Bitcoin ETF net flows** (inflows minus outflows): only exist from 11 Jan 2024, published
   once a day after the US market closes, so never real time. Farside blocks automated requests;
