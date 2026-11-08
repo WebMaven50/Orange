@@ -233,44 +233,56 @@ public struct LiveEvent: Equatable, Sendable {
     public let price: Double
     public let reason: ExitReason?
     public let returnPercent: Double?
+    /// Play-money dollars spent on the buy, or received from the sell.
+    public var amount: Double? = nil
 
     /// Notification text.
     public func message(robot: String) -> String {
+        let at = "at $\(Int(price.rounded()).formatted())"
+        let dollars = amount.map { " $\(Int($0.rounded()).formatted()) of bitcoin" } ?? " bitcoin"
         switch kind {
         case .bought:
-            return "\(robot) paper-bought at $\(Int(price.rounded()).formatted())."
+            return "\(robot) just simulated buying\(dollars) \(at)."
         case .sold:
             let pct = returnPercent.map { String(format: " (%+.1f%%)", $0) } ?? ""
-            return "\(robot) paper-sold at $\(Int(price.rounded()).formatted())\(pct)."
+            return "\(robot) just simulated selling\(dollars) \(at)\(pct)."
         }
     }
 }
 
 public extension LiveEvaluator {
     /// Every buy and sell in the test so far, oldest first.
-    static func events(_ status: LiveStatus) -> [LiveEvent] {
+    /// `positionPercent` is the share of cash the rules put into each buy, used to size the dollar amounts.
+    static func events(_ status: LiveStatus, positionPercent: Double = 100) -> [LiveEvent] {
         guard let robot = status.robot, let hist = status.history else { return [] }
         let first = Int((hist.startDate.timeIntervalSince1970 / 86_400).rounded())
         var out: [LiveEvent] = []
         if !robot.purchases.isEmpty {
             // A DCA robot's decisions are its scheduled buys.
             return robot.purchases.map {
-                LiveEvent(kind: .bought, day: first + $0.day, price: $0.price, reason: nil, returnPercent: nil)
+                LiveEvent(kind: .bought, day: first + $0.day, price: $0.price, reason: nil, returnPercent: nil, amount: $0.amount)
             }
         }
+        let start = status.days?.lowerBound ?? 0
         for t in robot.trades {
-            out.append(LiveEvent(kind: .bought, day: first + t.entryDay, price: t.entryPrice, reason: nil, returnPercent: nil))
+            // Cash on hand at the close before the buy, times the share the rules invest.
+            let i = t.entryDay - start
+            let before = i > 0 && i - 1 < robot.equity.count ? robot.equity[i - 1] : status.base
+            let spent = before * min(max(positionPercent, 1), 100) / 100
+            out.append(LiveEvent(kind: .bought, day: first + t.entryDay, price: t.entryPrice, reason: nil,
+                                 returnPercent: nil, amount: spent > 0 ? spent : nil))
             // The end-of-test close is bookkeeping, not a decision the robot made.
             if t.reason != .endOfTest {
+                let got = spent * (1 + t.returnPercent / 100)
                 out.append(LiveEvent(kind: .sold, day: first + t.exitDay, price: t.exitPrice,
-                                     reason: t.reason, returnPercent: t.returnPercent))
+                                     reason: t.reason, returnPercent: t.returnPercent, amount: got > 0 ? got : nil))
             }
         }
         return out.sorted { ($0.day, $0.kind.rawValue) < ($1.day, $1.kind.rawValue) }
     }
 
     /// Events newer than the last one the player was told about.
-    static func newEvents(_ status: LiveStatus, after day: Int?) -> [LiveEvent] {
-        events(status).filter { $0.day > (day ?? Int.min) }
+    static func newEvents(_ status: LiveStatus, after day: Int?, positionPercent: Double = 100) -> [LiveEvent] {
+        events(status, positionPercent: positionPercent).filter { $0.day > (day ?? Int.min) }
     }
 }

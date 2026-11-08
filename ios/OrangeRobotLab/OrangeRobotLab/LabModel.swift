@@ -173,11 +173,11 @@ final class LabModel {
     private func announceNewTrades() {
         for i in liveTests.indices {
             let t = liveTests[i]
-            let events = LiveEvaluator.newEvents(liveStatus(t), after: t.lastNotifiedDay)
+            let events = LiveEvaluator.newEvents(liveStatus(t), after: t.lastNotifiedDay, positionPercent: t.strategy.positionPercent)
             guard let newest = events.map(\.day).max() else { continue }
             if notificationsEnabled {
                 for e in events.suffix(3) {
-                    LabNotifications.post(title: "Orange Robot Lab", body: e.message(robot: t.name))
+                    LabNotifications.post(title: "Orange Robot · simulated trade", body: e.message(robot: t.name))
                 }
             }
             // Always tell the player in-app, quietly.

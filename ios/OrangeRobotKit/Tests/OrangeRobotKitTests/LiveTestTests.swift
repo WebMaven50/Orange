@@ -204,7 +204,9 @@ final class LiveEventTests: XCTestCase {
 
     func testMessages() {
         let b = LiveEvent(kind: .bought, day: 1, price: 61_234.4, reason: nil, returnPercent: nil)
-        XCTAssertTrue(b.message(robot: "Trend").contains("paper-bought at $61,234"))
+        XCTAssertTrue(b.message(robot: "Trend").contains("just simulated buying bitcoin at $61,234"))
+        let b2 = LiveEvent(kind: .bought, day: 1, price: 61_234.4, reason: nil, returnPercent: nil, amount: 2_500)
+        XCTAssertTrue(b2.message(robot: "Trend").contains("simulated buying $2,500 of bitcoin at $61,234"))
         let s = LiveEvent(kind: .sold, day: 2, price: 64_000, reason: .takeProfit, returnPercent: 4.5)
         XCTAssertTrue(s.message(robot: "Trend").contains("(+4.5%)"))
     }
