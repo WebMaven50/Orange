@@ -78,3 +78,17 @@ Daily-close alerts stay free. Real-time (5-min / 15-min / 1-hour) simulated aler
 - Keep the word "simulated" in alerts, the paywall and the listing.
 - Do this after the apps move to the company developer account, so subscription money,
   tax forms and the seller name are the company's.
+
+## Market-flow conditions: stablecoin supply and ETF flows
+
+Checked 2026-11-08.
+
+- **Stablecoin supply growth** (is the total supply of dollar stablecoins rising or falling):
+  DefiLlama `https://stablecoins.llama.fi/stablecoincharts/all`. Free, no key, daily history from
+  Nov 2017 (about $292B today). Fits like volume: bundle the history, sync new days, add
+  "Stablecoin supply grew X% over N days" / "shrank" conditions. Useful history starts around 2019,
+  when supply was large enough to matter.
+- **Spot Bitcoin ETF net flows** (inflows minus outflows): only exist from 11 Jan 2024, published
+  once a day after the US market closes, so never real time. Farside blocks automated requests;
+  SoSoValue has a free API with a key; CoinGlass is paid. A rule using it can only be tested from
+  2024 on, so the rule finder should skip it for older periods.
