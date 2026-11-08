@@ -32,6 +32,28 @@ final class LabModel {
     private(set) var backtester = Backtester()
     var saved: [Strategy] = []
 
+    // MARK: Starting cash
+
+    static let startCashRange = 100.0...1_000_000_000.0
+    private static let startCashKey = "lab_start_cash"
+
+    /// How much play money every new test, search and live test starts with. Remembered on the phone.
+    var startCash: Double = {
+        let v = UserDefaults.standard.double(forKey: LabModel.startCashKey)
+        return v > 0 ? v : BacktestSettings().startCash
+    }() {
+        didSet {
+            let c = min(max(startCash, Self.startCashRange.lowerBound), Self.startCashRange.upperBound)
+            if c != startCash { startCash = c; return }
+            UserDefaults.standard.set(startCash, forKey: Self.startCashKey)
+        }
+    }
+
+    /// Backtest settings with the player's starting cash.
+    var settings: BacktestSettings {
+        var s = BacktestSettings(); s.startCash = startCash; return s
+    }
+
     /// Download any finished days of price history the app doesn't have yet, so tests
     /// can run right up to yesterday without an app update. Day numbers never change
     /// (days are only ever appended), so results already on screen stay valid.
@@ -106,7 +128,7 @@ final class LabModel {
     }
 
     func startLiveTest(_ strategy: Strategy, horizon: Int) {
-        liveTests.insert(LiveTest(strategy: strategy, horizonDays: horizon), at: 0)
+        liveTests.insert(LiveTest(strategy: strategy, horizonDays: horizon, startCash: startCash), at: 0)
         Feedback.play(.tap)
         persistLive()
         Task { await refreshLive() }

@@ -9,8 +9,8 @@ struct ResultView: View {
 
     var body: some View {
         let range = lab.range(for: span)
-        let robot = lab.backtester.run(strategy, days: range)
-        let hold = lab.backtester.benchmark(for: robot, days: range)
+        let robot = lab.backtester.run(strategy, days: range, settings: lab.settings)
+        let hold = lab.backtester.benchmark(for: robot, days: range, settings: lab.settings)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 headline(robot, hold)
@@ -61,8 +61,8 @@ struct ResultView: View {
         .onAppear {
             // Every test goes in the notebook automatically.
             let range = lab.range(for: span)
-            let r = lab.backtester.run(strategy, days: range)
-            let h = lab.backtester.benchmark(for: r, days: range)
+            let r = lab.backtester.run(strategy, days: range, settings: lab.settings)
+            let h = lab.backtester.benchmark(for: r, days: range, settings: lab.settings)
             lab.recordTest(strategy: strategy, span: span, result: r.metrics, hold: h.metrics)
         }
         .navigationTitle(strategy.name)

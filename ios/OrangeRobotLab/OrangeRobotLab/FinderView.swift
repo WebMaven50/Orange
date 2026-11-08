@@ -23,6 +23,7 @@ struct FinderView: View {
                         Text("The robot studies this stretch of history and looks for rules that would have done well in it.")
                             .font(.system(size: 12)).foregroundStyle(Theme.dim)
                         DateSpanPicker(span: $span)
+                        StartCashField()
                         SectionLabel("How many ideas to try")
                         Picker("", selection: $tries) {
                             Text("500").tag(500); Text("1,500").tag(1_500); Text("5,000").tag(5_000)
@@ -91,6 +92,7 @@ struct FinderView: View {
         var req = FinderRequest(trainDays: range)
         req.candidates = tries
         req.keep = 6
+        req.settings = lab.settings
         let history = lab.backtester.history
         task = Task.detached(priority: .userInitiated) {
             let finder = RuleFinder(backtester: Backtester(history: history))

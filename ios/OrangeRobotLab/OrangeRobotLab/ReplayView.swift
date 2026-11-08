@@ -10,7 +10,8 @@ struct ReplayView: View {
     /// Live tests replay on their own price history and range.
     var engine: Backtester?
     var fixedRange: Range<Int>?
-    var startCash = BacktestSettings().startCash
+    var startCash: Double? = nil          // nil = the player's chosen starting cash
+    private var cash: Double { startCash ?? lab.startCash }
 
     private var bt: Backtester { engine ?? lab.backtester }
 
@@ -46,7 +47,7 @@ struct ReplayView: View {
         .onAppear {
             guard robot == nil else { return }
             let range = fixedRange ?? lab.range(for: span)
-            var settings = BacktestSettings(); settings.startCash = startCash
+            var settings = BacktestSettings(); settings.startCash = cash
             let r = bt.run(strategy, days: range, settings: settings)
             robot = r
             hold = bt.benchmark(for: r, days: range, settings: settings)
@@ -62,7 +63,7 @@ struct ReplayView: View {
         let bar = bars[day]
         let held = r.holding(atCloseOf: day)
         let rEq = r.equity[cursor], hEq = h.equity[min(cursor, h.equity.count - 1)]
-        let start = r.base(startCash: startCash)
+        let start = r.base(startCash: cash)
 
         return ScrollView {
             VStack(spacing: 12) {

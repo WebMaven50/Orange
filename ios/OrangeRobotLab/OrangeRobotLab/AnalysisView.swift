@@ -9,9 +9,9 @@ struct AnalysisView: View {
 
     var body: some View {
         let range = lab.range(for: span)
-        let robot = lab.backtester.run(strategy, days: range)
-        let hold = lab.backtester.benchmark(for: robot, days: range)
-        let a = Analyzer.analyze(strategy: strategy, result: robot, hold: hold, history: lab.backtester.history)
+        let robot = lab.backtester.run(strategy, days: range, settings: lab.settings)
+        let hold = lab.backtester.benchmark(for: robot, days: range, settings: lab.settings)
+        let a = Analyzer.analyze(strategy: strategy, result: robot, hold: hold, history: lab.backtester.history, settings: lab.settings)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScoreBanner(score: a.score, headline: a.headline)

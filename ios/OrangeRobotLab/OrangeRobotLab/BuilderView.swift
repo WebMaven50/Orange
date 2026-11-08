@@ -186,10 +186,10 @@ struct BuilderView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("WHAT THIS MEANS").font(.system(size: 9, weight: .heavy)).tracking(1)
                                     .foregroundStyle(Theme.gold)
-                                Text(plan.summary(startCash: BacktestSettings().startCash, days: days))
+                                Text(plan.summary(startCash: lab.startCash, days: days))
                                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
                                     .fixedSize(horizontal: false, vertical: true)
-                                Text("Based on \(BacktestSettings().startCash.formatted(.currency(code: "USD").precision(.fractionLength(0)))) starting cash over \(days) days. Holding is compared using the same dollars you invest.")
+                                Text("Based on \(lab.startCash.formatted(.currency(code: "USD").precision(.fractionLength(0)))) starting cash over \(days) days. Holding is compared using the same dollars you invest.")
                                     .font(.system(size: 11)).foregroundStyle(Theme.dim)
                             }
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -208,6 +208,7 @@ struct BuilderView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionLabel("Test it over")
                         DateSpanPicker(span: $span)
+                        StartCashField()
                     }
                 }
 
