@@ -87,7 +87,7 @@ public final class Backtester {
     private var prevHighCache: [Int: [Double]] = [:]    // highest close of the N days before today
     private lazy var macdLine: Indicators.MACD = Indicators.macd(closes)
 
-    public init(history: PriceHistory = .bundled) {
+    public init(history: PriceHistory = .current) {
         self.history = history
         self.closes = history.bars.map(\.close)
     }

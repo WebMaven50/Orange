@@ -5,6 +5,7 @@ import BackgroundTasks
 @main
 struct OrangeRobotLabApp: App {
     @State private var lab = LabModel()
+    @Environment(\.scenePhase) private var scenePhase
     private let notificationDelegate = LabNotificationDelegate()
 
     init() {
@@ -26,6 +27,11 @@ struct OrangeRobotLabApp: App {
                 .environment(lab)
                 .preferredColorScheme(.dark)
                 .tint(Theme.orange)
+                // Pick up any days of price history that finished since the app last looked.
+                .task { await lab.syncHistory() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await lab.syncHistory() } }
         }
     }
 }

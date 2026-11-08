@@ -21,6 +21,13 @@ struct ReplayView: View {
     @State private var speedIndex = 1
     @State private var carry = 0.0
 
+    // Chart viewing: how many days fit on screen, and (when scrolled back) the last day shown.
+    @State private var windowDays = 120
+    @State private var viewEnd: Int?             // nil = following the replay
+    @State private var dragStartEnd: Int?
+    @State private var pinchStartDays: Int?
+    @State private var chartWidth: CGFloat = 320
+
     private static let speeds: [(String, Double)] = [("1 week / sec", 7), ("2 weeks / sec", 14),
                                                     ("1 month / sec", 30), ("3 months / sec", 90)]
     private let tick = Timer.publish(every: 1.0 / 30.0, on: .main, in: .common).autoconnect()
@@ -62,10 +69,7 @@ struct ReplayView: View {
                 header(day: day, price: bar.close, held: held, total: r.days.count)
                 headline(day: day)
 
-                ReplayChart(history: bt.history, range: r.days, cursor: cursor, trades: r.trades, purchases: r.purchases.map(\.day),
-                            strategy: strategy, held: held)
-                    .frame(height: 280)
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                chart(r, day: day, held: held)
 
                 eventCaption(r, day: day)
                 controls(total: r.days.count)
@@ -83,6 +87,67 @@ struct ReplayView: View {
                 tradeLog(r, day: day, held: held)
             }
             .padding(14)
+        }
+    }
+
+    /// The candle chart, with drag-to-look-back, pinch-to-zoom, and a way back to the current day.
+    private func chart(_ r: BacktestResult, day: Int, held: Trade?) -> some View {
+        let visible = min(windowDays, r.days.count)
+        let earliestEnd = min(day, r.days.lowerBound + visible - 1)
+        let shownEnd = max(min(viewEnd ?? day, day), earliestEnd)
+        let lookingBack = shownEnd < day
+
+        return VStack(spacing: 6) {
+            ReplayChart(history: bt.history, range: r.days, lastDay: shownEnd, windowDays: visible,
+                        trades: r.trades, purchases: r.purchases.map(\.day),
+                        strategy: strategy, held: lookingBack ? nil : held)
+                .frame(height: 280)
+                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { chartWidth = $0 }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 12)
+                        .onChanged { v in
+                            // Horizontal drags scroll the chart; vertical ones are left to the page.
+                            guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                            let start = dragStartEnd ?? shownEnd
+                            dragStartEnd = start
+                            let perDay = max((chartWidth - 54) / CGFloat(visible), 0.5)
+                            let target = start - Int((v.translation.width / perDay).rounded())
+                            viewEnd = target >= day ? nil : max(target, earliestEnd)
+                        }
+                        .onEnded { _ in dragStartEnd = nil }
+                )
+                .simultaneousGesture(
+                    MagnifyGesture()
+                        .onChanged { v in
+                            let base = pinchStartDays ?? visible
+                            pinchStartDays = base
+                            let most = max(20, min(730, r.days.count))
+                            windowDays = min(max(Int((Double(base) / v.magnification).rounded()), 20), most)
+                        }
+                        .onEnded { _ in pinchStartDays = nil }
+                )
+                .overlay(alignment: .top) {
+                    if lookingBack {
+                        Button { withAnimation(.easeOut(duration: 0.2)) { viewEnd = nil } } label: {
+                            HStack(spacing: 6) {
+                                Text("Viewing \(Fmt.date(bt.date(forDay: shownEnd)))")
+                                Text("·").foregroundStyle(.black.opacity(0.5))
+                                Text("Back to now")
+                                Image(systemName: "chevron.right.2")
+                            }
+                            .font(.system(size: 12, weight: .bold))
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Theme.orange, in: Capsule())
+                            .foregroundStyle(.black)
+                        }
+                        .padding(.top, 8)
+                        .transition(.opacity)
+                    }
+                }
+            Text("Drag to look back · pinch to zoom")
+                .font(.system(size: 10)).foregroundStyle(Theme.dim)
         }
     }
 
@@ -165,7 +230,7 @@ struct ReplayView: View {
                                   set: { cursor = Int($0); carry = 0 }),
                    in: 0...Double(max(total - 1, 1))).tint(Theme.orange)
             HStack(spacing: 14) {
-                Button { cursor = 0; carry = 0; playing = true } label: {
+                Button { cursor = 0; carry = 0; viewEnd = nil; playing = true } label: {
                     Image(systemName: "backward.end.fill").frame(width: 40, height: 40)
                 }
                 Button {
@@ -178,18 +243,9 @@ struct ReplayView: View {
                         .background(Theme.orange, in: RoundedRectangle(cornerRadius: 10))
                         .foregroundStyle(.black)
                 }
-                Menu {
-                    ForEach(Array(Self.speeds.enumerated()), id: \.offset) { i, s in
-                        Button { speedIndex = i } label: {
-                            if i == speedIndex { Label(s.0, systemImage: "checkmark") } else { Text(s.0) }
-                        }
-                    }
-                } label: {
-                    Text(Self.speeds[speedIndex].0).font(.system(size: 12, weight: .bold))
-                        .padding(.horizontal, 12).frame(height: 40)
-                        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
-                        .foregroundStyle(Theme.text)
-                }
+                // Its own Equatable view so the 30fps replay doesn't rebuild the open menu
+                // (which swallows taps — the same bug the game had).
+                ReplaySpeedMenu(names: Self.speeds.map(\.0), index: $speedIndex).equatable()
                 Spacer()
             }
             .foregroundStyle(Theme.text)
@@ -271,12 +327,36 @@ struct ReplayView: View {
     }
 }
 
+private struct ReplaySpeedMenu: View, Equatable {
+    let names: [String]
+    @Binding var index: Int
+
+    static func == (a: Self, b: Self) -> Bool { a.index == b.index && a.names == b.names }
+
+    var body: some View {
+        Menu {
+            ForEach(Array(names.enumerated()), id: \.offset) { i, name in
+                Button { index = i } label: {
+                    if i == index { Label(name, systemImage: "checkmark") } else { Text(name) }
+                }
+            }
+        } label: {
+            Text(names[index]).font(.system(size: 12, weight: .bold))
+                .padding(.horizontal, 12).frame(height: 40)
+                .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+                .foregroundStyle(Theme.text)
+        }
+    }
+}
+
 // MARK: - Chart
 
 private struct ReplayChart: View {
     let history: PriceHistory
     let range: Range<Int>
-    let cursor: Int
+    /// Last day drawn (absolute history day) and how many days fit across.
+    let lastDay: Int
+    let windowDays: Int
     let trades: [Trade]
     var purchases: [Int] = []
     let strategy: Strategy
@@ -285,8 +365,7 @@ private struct ReplayChart: View {
     var body: some View {
         Canvas { ctx, size in
             let bars = history.bars
-            let windowMax = min(range.count, 120)
-            let lastDay = range.lowerBound + cursor
+            let windowMax = max(1, min(range.count, windowDays))
             let firstDay = max(range.lowerBound, lastDay - windowMax + 1)
             let slice = Array(bars[firstDay...lastDay])
             guard !slice.isEmpty else { return }

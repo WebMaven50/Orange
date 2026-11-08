@@ -28,8 +28,19 @@ struct DateSpan: Hashable {
 
 @MainActor @Observable
 final class LabModel {
-    let backtester = Backtester()
+    /// Runs on the bundled history plus any days downloaded since the app was built.
+    private(set) var backtester = Backtester()
     var saved: [Strategy] = []
+
+    /// Download any finished days of price history the app doesn't have yet, so tests
+    /// can run right up to yesterday without an app update. Day numbers never change
+    /// (days are only ever appended), so results already on screen stay valid.
+    func syncHistory() async {
+        await HistorySync.refresh()
+        if PriceHistory.current.count > backtester.dayCount {
+            backtester = Backtester(history: .current)
+        }
+    }
 
     private let key = "lab_saved_strategies"
 
@@ -161,6 +172,7 @@ final class LabModel {
 
     /// Called from the system's background refresh. Best effort: iOS may never run it.
     func backgroundRefresh() async {
+        await syncHistory()
         await refreshLive()
     }
 
