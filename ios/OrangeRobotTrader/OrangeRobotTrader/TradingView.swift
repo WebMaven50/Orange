@@ -5,15 +5,17 @@ struct TradingView: View {
     @Bindable var model: GameModel
     @State private var panLast: CGFloat = 0
     @State private var zoomLast: CGFloat = 0
+    @State private var pinchLast: CGFloat = 1
     @State private var crosshair: CGPoint?
     @State private var crosshairIndex = -1
 
     var body: some View {
         let s = model.session
         // Indicators need history before the visible window to warm up.
-        let wanted = model.indicators.isEmpty ? 48 : 48 + 130
+        let span = model.viewport.candleCount
+        let wanted = model.indicators.isEmpty ? span : span + 130
         let series = model.visibleCandles(count: wanted)
-        let shown = Array(series.suffix(48))
+        let shown = Array(series.suffix(span))
         let displayPrice = model.viewport.isLive ? s.lastPrice : (shown.last?.close ?? s.lastPrice)
         let panelCount = (model.indicators.contains(.rsi) ? 1 : 0) + (model.indicators.contains(.macd) ? 1 : 0)
         let panelShare = CGFloat(panelCount) * 0.22
@@ -36,6 +38,7 @@ struct TradingView: View {
                             },
                             bottomFraction: panelShare,
                             priceZoom: model.viewport.priceZoom,
+                            slots: span,
                             crosshair: crosshair,
                             candleStarts: crosshair == nil ? [] : model.visibleCandleStarts(count: shown.count),
                             timeLabel: { model.timeLabel(forMinute: $0) })
@@ -47,10 +50,10 @@ struct TradingView: View {
                         VStack(spacing: 0) {
                             Spacer(minLength: 0)
                             if model.indicators.contains(.rsi) {
-                                RSIPanel(values: ind.rsi).frame(height: g.size.height * 0.22)
+                                RSIPanel(values: ind.rsi, slots: span).frame(height: g.size.height * 0.22)
                             }
                             if model.indicators.contains(.macd) {
-                                MACDPanel(macd: ind.macd, signal: ind.signal, histogram: ind.histogram)
+                                MACDPanel(macd: ind.macd, signal: ind.signal, histogram: ind.histogram, slots: span)
                                     .frame(height: g.size.height * 0.22)
                             }
                         }
@@ -74,27 +77,7 @@ struct TradingView: View {
                                 .foregroundStyle(model.indicators.isEmpty ? Theme.text : Color.black)
                         }
                         .padding(.trailing, 4)
-                        Menu {
-                            ForEach(ChartStyle.allCases) { st in
-                                Button {
-                                    model.chartStyle = st
-                                    Feedback.play(.select)
-                                } label: {
-                                    if st == model.chartStyle {
-                                        Label(st.title, systemImage: "checkmark")
-                                    } else {
-                                        Label(st.title, systemImage: st.symbol)
-                                    }
-                                }
-                            }
-                        } label: {
-                            Image(systemName: model.chartStyle.symbol)
-                                .font(.system(size: 13, weight: .semibold))
-                                .frame(width: 30, height: 28)
-                                .background(Theme.panel2.opacity(0.9), in: RoundedRectangle(cornerRadius: 7))
-                                .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.line))
-                                .foregroundStyle(Theme.text)
-                        }
+                        ChartStyleMenu(model: model)
                         .padding(.trailing, 68)
                     }
                     Spacer()
@@ -117,7 +100,7 @@ struct TradingView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         if let d = model.viewedDate {
                             Button { model.chartGoLive() } label: {
-                                Label("\(Fmt.date(d)) · Latest", systemImage: "forward.end.fill")
+                                Label("Viewing \(Fmt.date(d)) · Back to live", systemImage: "forward.end.fill")
                                     .font(.system(size: 11, weight: .heavy))
                                     .padding(.horizontal, 10).padding(.vertical, 6)
                                     .background(Theme.orange, in: Capsule())
@@ -142,7 +125,7 @@ struct TradingView: View {
                 if model.showChartHint {
                     VStack {
                         Spacer()
-                        Text("Drag to scroll back · drag the price scale to stretch · press and hold to measure")
+                        Text("Drag to scroll back · pinch to zoom time · drag the price scale to stretch · hold to measure")
                             .font(.system(size: 11, weight: .semibold))
                             .padding(.horizontal, 12).padding(.vertical, 7)
                             .background(Color.black.opacity(0.85), in: Capsule())
@@ -243,7 +226,7 @@ struct TradingView: View {
                                 guard case .second(true, let drag?) = value else { return }
                                 if crosshair == nil { Feedback.play(.tap) }
                                 crosshair = drag.location
-                                let w = max((g.size.width - axis) / 48, 1)
+                                let w = max((g.size.width - axis) / CGFloat(model.viewport.candleCount), 1)
                                 let i = Int(drag.location.x / w)
                                 if i != crosshairIndex { crosshairIndex = i; Feedback.play(.select) }
                             }
@@ -254,10 +237,20 @@ struct TradingView: View {
                             .onChanged { v in
                                 let dx = v.translation.width - panLast
                                 panLast = v.translation.width
-                                let perCandle = max((g.size.width - axis) / 48, 1)
+                                let perCandle = max((g.size.width - axis) / CGFloat(model.viewport.candleCount), 1)
                                 model.panChart(candlesBack: Double(dx / perCandle))
                             }
                             .onEnded { _ in panLast = 0 }
+                    )
+                    // Two-finger pinch: spread to zoom in on time, squeeze to see more candles.
+                    .simultaneousGesture(
+                        MagnifyGesture()
+                            .onChanged { v in
+                                let step = v.magnification / pinchLast
+                                pinchLast = v.magnification
+                                model.zoomTime(by: Double(step))
+                            }
+                            .onEnded { _ in pinchLast = 1 }
                     )
                 // Drag the price scale up/down to stretch it, like an exchange chart.
                 Color.clear.frame(width: axis).contentShape(Rectangle())
@@ -353,36 +346,9 @@ struct TradingView: View {
                 }
             }
             Spacer()
-            speedMenu
+            SpeedMenu(model: model)
         }
         .padding(.horizontal, 12).padding(.vertical, 6)
-    }
-
-    private var speedMenu: some View {
-        let current = model.session.speed
-        return Menu {
-            ForEach(PlaybackSpeed.allCases, id: \.self) { sp in
-                Button {
-                    model.setSpeed(sp)
-                } label: {
-                    if sp == current {
-                        Label(Self.speedTitle(sp), systemImage: "checkmark")
-                    } else {
-                        Text(Self.speedTitle(sp))
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Text(Self.speedName(current)).font(.system(size: 11, weight: .bold))
-                Text(Self.multiplierText(current)).font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .opacity(0.75)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .bold))
-            }
-            .padding(.horizontal, 9).padding(.vertical, 6)
-            .background(Theme.orange, in: RoundedRectangle(cornerRadius: 6))
-            .foregroundStyle(.black)
-        }
     }
 
     static func speedName(_ s: PlaybackSpeed) -> String {
@@ -539,6 +505,70 @@ struct TradingView: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
                 .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line))
+                .foregroundStyle(Theme.text)
+        }
+    }
+}
+
+/// The speed picker lives in its own view and reads only `model.speed`, not the
+/// session. The session changes every frame (30×/s); if the menu read it, SwiftUI
+/// would rebuild the open menu under the player's finger and the tap never lands.
+private struct SpeedMenu: View {
+    let model: GameModel
+
+    var body: some View {
+        let current = model.speed
+        Menu {
+            ForEach(PlaybackSpeed.allCases, id: \.self) { sp in
+                Button {
+                    model.setSpeed(sp)
+                } label: {
+                    if sp == current {
+                        Label(TradingView.speedTitle(sp), systemImage: "checkmark")
+                    } else {
+                        Text(TradingView.speedTitle(sp))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Text(TradingView.speedName(current)).font(.system(size: 11, weight: .bold))
+                Text(TradingView.multiplierText(current)).font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .opacity(0.75)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .bold))
+            }
+            .padding(.horizontal, 9).padding(.vertical, 6)
+            .background(Theme.orange, in: RoundedRectangle(cornerRadius: 6))
+            .foregroundStyle(.black)
+        }
+    }
+}
+
+/// Chart style picker, in its own view for the same reason as `SpeedMenu`.
+private struct ChartStyleMenu: View {
+    @Bindable var model: GameModel
+
+    var body: some View {
+        let current = model.chartStyle
+        Menu {
+            ForEach(ChartStyle.allCases) { st in
+                Button {
+                    model.chartStyle = st
+                    Feedback.play(.select)
+                } label: {
+                    if st == current {
+                        Label(st.title, systemImage: "checkmark")
+                    } else {
+                        Label(st.title, systemImage: st.symbol)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: current.symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .frame(width: 30, height: 28)
+                .background(Theme.panel2.opacity(0.9), in: RoundedRectangle(cornerRadius: 7))
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.line))
                 .foregroundStyle(Theme.text)
         }
     }

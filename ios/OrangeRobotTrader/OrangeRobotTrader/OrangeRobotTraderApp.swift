@@ -1,5 +1,6 @@
 import UIKit
 import SwiftUI
+import OrangeRobotKit
 
 @main
 struct OrangeRobotTraderApp: App {
@@ -38,7 +39,10 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { model.pauseForBackground() }
+            // Pick up any days of price history that finished since the app last looked.
+            else { Task { await HistorySync.refresh() } }
         }
+        .task { await HistorySync.refresh() }
         .sheet(isPresented: $model.showStartPicker) {
             StartPickerView { choice in model.startNewRun(choice) }
                 .presentationDetents([.large])

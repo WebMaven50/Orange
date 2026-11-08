@@ -28,7 +28,7 @@ public final class PriceEngine {
     private static let segments = 16
     private static let cacheLimit = 400
 
-    public init(history: PriceHistory = .bundled, startDay: Int, microMoves: Bool = false) {
+    public init(history: PriceHistory = .current, startDay: Int, microMoves: Bool = false) {
         self.history = history
         self.startDay = startDay
         self.microMoves = microMoves
@@ -74,7 +74,17 @@ public final class PriceEngine {
                     + octave(0.25, 1) + octave(1.0 / 12, 3)
         let noisy = base + range * envelope * texture
         // Never leave the day's real range (unless the path itself starts outside it).
-        return min(max(noisy, min(bar.low, base)), max(bar.high, base))
+        // Bounce off the limits rather than clipping to them: clipping parks the price on
+        // the exact daily high/low for minutes at a time, giving runs of flat-topped candles.
+        return Self.reflect(noisy, low: min(bar.low, base), high: max(bar.high, base))
+    }
+
+    /// Folds a value that overshoots [low, high] back inside, like a ball off a wall.
+    static func reflect(_ v: Double, low: Double, high: Double) -> Double {
+        var r = v
+        if r > high { r = 2 * high - r }
+        if r < low { r = 2 * low - r }
+        return min(max(r, low), high)
     }
 
     /// Smooth value noise in [-1, 1], a pure function of (day, t).
@@ -119,7 +129,10 @@ public final class PriceEngine {
                     let t = Double(k - lo) / Double(hi - lo)
                     var v = va + (vb - va) * t
                     v += (rng.next() - 0.5) * span * 0.35
-                    a[k] = min(max(v, bar.low), bar.high)
+                    // Live play folds overshoots back inside so neighbouring waypoints don't
+                    // stack up on the daily high/low (a flat plateau). Off = web-game parity.
+                    a[k] = microMoves ? Self.reflect(v, low: bar.low, high: bar.high)
+                                      : min(max(v, bar.low), bar.high)
                 }
             }
         }

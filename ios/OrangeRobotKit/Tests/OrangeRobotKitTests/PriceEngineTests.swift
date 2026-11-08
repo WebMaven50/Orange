@@ -118,10 +118,36 @@ final class PriceEngineTests: XCTestCase {
     func testMicroMovesNeverTouchAnchors() {
         let plain = PriceEngine(startDay: 3000)
         let live = PriceEngine(startDay: 3000, microMoves: true)
-        // every 90 game-minutes is an anchor (16 per day)
-        for k in 0..<64 {
-            let m = Double(k) * 90
-            XCTAssertEqual(live.price(atMinute: m), plain.price(atMinute: m), accuracy: 1e-6, "anchor \(k)")
+        for d in 0..<8 {
+            let day0 = Double(d * 1440)
+            // the day opens on the previous real close and ends on the real close, exactly
+            XCTAssertEqual(live.price(atMinute: day0), plain.price(atMinute: day0), accuracy: 1e-6, "open \(d)")
+            let bar = live.history.bar(at: 3000 + d)
+            XCTAssertEqual(live.price(atMinute: day0 + 1440), bar.close, accuracy: 1e-6, "close \(d)")
+            // and touches the real high and low (they sit on 90-minute anchors)
+            let anchors = (0...16).map { live.price(atMinute: day0 + Double($0) * 90) }
+            XCTAssertEqual(anchors.max()!, max(bar.high, anchors[0]), accuracy: 1e-6, "high \(d)")
+            XCTAssertEqual(anchors.min()!, min(bar.low, anchors[0]), accuracy: 1e-6, "low \(d)")
+        }
+    }
+
+    /// Live play used to clip the path onto the exact daily high/low, so a run of 15-minute
+    /// candles shared one identical high (a flat-topped ridge). The extreme should be a peak.
+    func testLiveCandlesDoNotFlatTopOnTheDailyExtremes() {
+        for tf in [5, 15, 60] {
+            var worst = 0
+            for d in stride(from: 1500, to: 5800, by: 37) {
+                let e = PriceEngine(startDay: d, microMoves: true)
+                let bar = e.history.bar(at: d)
+                let cs = e.candles(timeframeMinutes: tf, count: 1440 / tf, atMinute: 1439.999)
+                var hiRun = 0, loRun = 0
+                for c in cs {
+                    hiRun = abs(c.high - bar.high) < 1e-9 ? hiRun + 1 : 0
+                    loRun = abs(c.low - bar.low) < 1e-9 ? loRun + 1 : 0
+                    worst = max(worst, hiRun, loRun)
+                }
+            }
+            XCTAssertLessThanOrEqual(worst, 2, "\(tf)-minute candles: \(worst) in a row on the exact daily extreme")
         }
     }
 

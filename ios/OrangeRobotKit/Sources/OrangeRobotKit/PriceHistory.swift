@@ -27,6 +27,41 @@ public struct PriceHistory: Sendable {
         return bars[((index % n) + n) % n]
     }
 
+    /// Calendar date of the last bar (UTC).
+    public var lastDate: Date {
+        Self.utc.date(byAdding: .day, value: count - 1, to: startDate)!
+    }
+
+    /// The same history with `more` days added on the end.
+    public func appending(_ more: [DayBar]) -> PriceHistory {
+        more.isEmpty ? self : PriceHistory(startDate: startDate, bars: bars + more)
+    }
+
+    static let utc: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+
+    /// What new games play on: the bundled data plus any newer days the device has
+    /// downloaded since (see `HistorySync`). Only ever grows at the end, so day indices
+    /// in saved runs stay valid.
+    public static var current: PriceHistory {
+        currentLock.lock(); defer { currentLock.unlock() }
+        if let h = _current { return h }
+        let h = bundled.appending(HistorySync.loadCachedDays(after: bundled))
+        _current = h
+        return h
+    }
+
+    static func setCurrent(_ h: PriceHistory) {
+        currentLock.lock(); defer { currentLock.unlock() }
+        _current = h
+    }
+
+    private static let currentLock = NSLock()
+    nonisolated(unsafe) private static var _current: PriceHistory?
+
     /// The history bundled with the package (Jul 2010 to the last finished day when the data was last refreshed).
     public static let bundled: PriceHistory = {
         guard let url = Bundle.module.url(forResource: "btc_daily", withExtension: "json"),

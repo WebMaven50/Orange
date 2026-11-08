@@ -533,9 +533,12 @@ final class GameModel {
     func panChart(candlesBack n: Double) {
         let wasLive = viewport.isLive
         viewport.pan(candlesBack: n, timeframe: timeframe, liveMinute: session.absMinute,
-                     startDay: session.engine.startDay)
+                     startDay: session.engine.startDay, visibleCandles: viewport.candleCount)
         if !wasLive && viewport.isLive { Feedback.play(.select) }
     }
+
+    /// Pinch on the chart: spread to show fewer, wider candles; squeeze to see more history.
+    func zoomTime(by scale: Double) { viewport.zoomTime(by: scale) }
 
     func chartGoLive() { viewport.goLive(); Feedback.play(.select) }
     func zoomPrice(by f: Double) { viewport.zoom(by: f) }

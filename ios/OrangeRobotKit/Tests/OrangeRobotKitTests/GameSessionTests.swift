@@ -218,7 +218,7 @@ final class GameSessionTests: XCTestCase {
         let early = GameSession.starting(at: utc(2001, 1, 1))
         XCTAssertEqual(early.engine.startDay, 0)
         let late = GameSession.starting(at: utc(2035, 1, 1))
-        XCTAssertEqual(late.engine.startDay, PriceEngine.maxStartDay(for: .bundled))
+        XCTAssertEqual(late.engine.startDay, GameSession.latestChosenStartDay(for: .current))
         XCTAssertLessThan(range.lowerBound, range.upperBound)
     }
 

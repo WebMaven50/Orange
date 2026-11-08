@@ -42,7 +42,7 @@ extension GameSession {
     }
 
     /// Rebuild a run from a snapshot; nil if it no longer fits the bundled history.
-    public init?(snapshot s: SessionSnapshot, history: PriceHistory = .bundled) {
+    public init?(snapshot s: SessionSnapshot, history: PriceHistory = .current) {
         guard s.version == SessionSnapshot.currentVersion,
               s.startDay >= 0, s.startDay < history.count,
               s.absMinute.isFinite, s.cash.isFinite, s.btc.isFinite else { return nil }

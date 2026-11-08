@@ -10,13 +10,27 @@ public struct ChartViewport: Equatable, Sendable {
     public static let minZoom = 0.4
     public static let maxZoom = 12.0
 
+    /// How many candles fit across the chart (pinch to change). Fewer = zoomed in on time.
+    public static let defaultCandles = 48
+    public static let minCandles = 12
+    public static let maxCandles = 240
+
     public private(set) var end: Double?
     public private(set) var priceZoom = 1.0
+    /// Kept fractional so a slow pinch accumulates smoothly; read `candleCount`.
+    public private(set) var timeSpan = Double(ChartViewport.defaultCandles)
 
     public init() {}
 
     public var isLive: Bool { end == nil }
     public var isDefaultZoom: Bool { abs(priceZoom - 1) < 0.001 }
+    public var candleCount: Int { Int(timeSpan.rounded()) }
+
+    /// Pinch: `scale` > 1 (fingers apart) shows fewer, wider candles; < 1 shows more.
+    public mutating func zoomTime(by scale: Double) {
+        guard scale.isFinite, scale > 0 else { return }
+        timeSpan = min(max(timeSpan / scale, Double(Self.minCandles)), Double(Self.maxCandles))
+    }
 
     /// The minute the chart's last candle should end on, snapped to the end of a candle so
     /// every visible candle is complete (except when live, where the last one is forming).
@@ -48,7 +62,7 @@ public struct ChartViewport: Equatable, Sendable {
     }
 
     public mutating func resetZoom() { priceZoom = 1 }
-    public mutating func reset() { end = nil; priceZoom = 1 }
+    public mutating func reset() { end = nil; priceZoom = 1; timeSpan = Double(Self.defaultCandles) }
 }
 
 /// Picks the price range a chart should display so the candles fill the plot.
