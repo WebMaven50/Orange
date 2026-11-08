@@ -97,13 +97,22 @@ struct EndView: View {
                 if s.isRandomStart {
                     Text("+\(s.satsEarned) VIRTUAL SATS ⚡")
                         .font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.gold)
+                    // Right under the score, so nobody has to scroll to find it.
+                    SaveScoreButton(model: model).padding(.horizontal, 24)
                 } else {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 8) {
                         Text("PRACTICE RUN").font(.system(size: 14, weight: .heavy)).tracking(1)
                             .foregroundStyle(Theme.orange)
-                        Text("You chose the start date, so this run doesn't earn virtual sats or count for the leaderboard. Play a random date to compete.")
+                        Text("You chose the start date, so this run can't go on the leaderboard or earn virtual sats. Random Day runs can.")
                             .font(.system(size: 12)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
-                    }.padding(.horizontal, 28)
+                        Button { model.startNewRun(.random) } label: {
+                            Text("🎲 PLAY A RANDOM DAY TO COMPETE")
+                                .font(.system(size: 14, weight: .heavy)).tracking(0.5)
+                                .frame(maxWidth: .infinity).padding(.vertical, 14)
+                                .background(Theme.orange, in: RoundedRectangle(cornerRadius: 10))
+                                .foregroundStyle(.black)
+                        }
+                    }.padding(.horizontal, 24)
                 }
 
                 // Leaderboard
@@ -111,9 +120,9 @@ struct EndView: View {
                     Text("🏆 TOP TRADERS").font(.system(size: 13, weight: .heavy)).tracking(1)
                         .foregroundStyle(Theme.gold)
                     LeaderboardList(limit: 5, refreshKey: model.savedInitials, highlight: model.savedInitials)
-                    if s.isRandomStart { SaveScoreButton(model: model) }
                 }
                 .padding(14)
+                .frame(maxWidth: .infinity)
                 .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
                 .padding(.horizontal, 24)
 

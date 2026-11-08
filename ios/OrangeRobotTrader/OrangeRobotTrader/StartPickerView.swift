@@ -27,6 +27,25 @@ struct StartPickerView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
+                    // Shortcut for players who want a ranked run (Random Day sits at the bottom).
+                    Button { start(.random) } label: {
+                        HStack(spacing: 8) {
+                            Text("🏆").font(.system(size: 16))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Playing for the leaderboard?").font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Theme.gold)
+                                Text("Only Random Day runs can post a score. Start one now.")
+                                    .font(.system(size: 11)).foregroundStyle(Theme.dim)
+                            }
+                            Spacer()
+                            Text("🎲").font(.system(size: 18))
+                        }
+                        .padding(12)
+                        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.gold.opacity(0.5), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+
                     // 1. Pick a moment
                     VStack(alignment: .leading, spacing: 8) {
                         Text("SELECT A DATE").font(.system(size: 11, weight: .heavy)).tracking(1.5)
