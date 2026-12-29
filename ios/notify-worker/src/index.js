@@ -72,6 +72,8 @@ async function pushDevice(env, jwt, name, device, payload, tally) {
     tally.removed++;
   } else {
     tally.failed++;
+    const why = `${device.sandbox ? "sandbox" : "production"}: ${r.reason ?? r.status}`;
+    tally.reasons[why] = (tally.reasons[why] ?? 0) + 1;
   }
 }
 
@@ -94,7 +96,7 @@ async function forEachDevice(env, wants, each) {
 /** Sends to every stored device that passes `wants`. */
 async function sendToAll(env, payload, wants = () => true) {
   const jwt = await providerJwt(env);
-  const tally = { sent: 0, failed: 0, removed: 0 };
+  const tally = { sent: 0, failed: 0, removed: 0, reasons: {} };
   await forEachDevice(env, wants, (name, device) => pushDevice(env, jwt, name, device, payload, tally));
   return tally;
 }
@@ -127,7 +129,7 @@ async function checkPriceMoves(env) {
   const dir = change > 0 ? "up" : "down";
   const day = new Date().toISOString().slice(0, 10);
   const jwt = await providerJwt(env);
-  const tally = { sent: 0, failed: 0, removed: 0 };
+  const tally = { sent: 0, failed: 0, removed: 0, reasons: {} };
   await forEachDevice(env, (d) => d.alerts && Math.abs(change) >= clampThreshold(d.threshold), async (name, device) => {
     const marker = `alerted:${day}:${dir}:${name}`;
     if (await env.DEVICES.get(marker)) return;
@@ -171,8 +173,9 @@ document.getElementById('send').addEventListener('click', async () => {
   });
   if (res.status === 403) { location.href = '/admin'; return; }
   const data = await res.json().catch(() => ({}));
+  const reasons = Object.entries(data.reasons || {}).map(([k, n]) => '\n  ' + n + ' × ' + k).join('');
   out.textContent = res.ok
-    ? 'Sent: ' + data.sent + ' · failed: ' + data.failed + ' · removed (no longer valid): ' + data.removed
+    ? 'Sent: ' + data.sent + ' · failed: ' + data.failed + ' · removed (no longer valid): ' + data.removed + (reasons ? '\nWhy the failures:' + reasons : '')
     : (data.error || 'Something went wrong.');
 });
 </script></body></html>`;
