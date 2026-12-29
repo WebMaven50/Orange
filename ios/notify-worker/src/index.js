@@ -173,9 +173,9 @@ document.getElementById('send').addEventListener('click', async () => {
   });
   if (res.status === 403) { location.href = '/admin'; return; }
   const data = await res.json().catch(() => ({}));
-  const reasons = Object.entries(data.reasons || {}).map(([k, n]) => '\n  ' + n + ' × ' + k).join('');
+  const reasons = Object.entries(data.reasons || {}).map(([k, n]) => '\\n  ' + n + ' × ' + k).join('');
   out.textContent = res.ok
-    ? 'Sent: ' + data.sent + ' · failed: ' + data.failed + ' · removed (no longer valid): ' + data.removed + (reasons ? '\nWhy the failures:' + reasons : '')
+    ? 'Sent: ' + data.sent + ' · failed: ' + data.failed + ' · removed (no longer valid): ' + data.removed + (reasons ? '\\nWhy the failures:' + reasons : '')
     : (data.error || 'Something went wrong.');
 });
 </script></body></html>`;
